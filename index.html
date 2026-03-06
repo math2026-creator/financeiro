@@ -19,6 +19,49 @@
       --shadow: 0 8px 20px rgba(17,24,39,.08);
       --radius:14px;
     }
+<script type="module">
+  import { supabase } from './supabaseClient.js';
+
+  const out = document.getElementById('testOut');
+
+  function log(msg) {
+    out.textContent += msg + "\n";
+    console.log(msg);
+  }
+
+  document.getElementById('btnTestSupabase').onclick = async () => {
+    out.textContent = "";
+    log("Iniciando teste...");
+
+    // 1) Verificar usuário logado
+    const { data: userData, error: userErr } = await supabase.auth.getUser();
+    if (userErr) { log("ERRO auth.getUser: " + userErr.message); return; }
+    if (!userData?.user) { log("ERRO: você NÃO está logada."); return; }
+
+    const user = userData.user;
+    log("OK logada como: " + user.email);
+    log("user_id: " + user.id);
+
+    // 2) Inserir 1 registro na tabela de notas (ajuste o nome da tabela!)
+    // TROQUE 'notas' pelo nome EXATO da sua tabela de notas no Supabase
+    const payload = {
+      user_id: user.id,
+      titulo: "Nota teste",
+      texto: "Criada pelo botão de teste",
+      criado_em: new Date().toISOString()
+    };
+
+    const { data, error } = await supabase.from('notas').insert(payload).select();
+
+    if (error) {
+      log("ERRO INSERT: " + error.message);
+      log("Detalhe: " + JSON.stringify(error, null, 2));
+      return;
+    }
+
+    log("✅ SUCESSO! Inserido: " + JSON.stringify(data, null, 2));
+  };
+</script>
 
     *{ box-sizing:border-box; }
     body{
@@ -919,7 +962,8 @@
       <p class="muted">* Entradas automáticas do parcelado só aparecem aqui após baixa (pago).</p>
     </div>
   </section>
-
+<button id="btnTestSupabase">TESTAR SUPABASE (inserir 1 nota)</button>
+<pre id="testOut" style="white-space:pre-wrap;background:#111;color:#0f0;padding:10px;"></pre>
   <!-- CONFIG -->
   <section class="panel" id="panel-config">
     <h2 class="panel-title">Configurações</h2>
