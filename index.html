@@ -1,6 +1,3 @@
-<script type="module">
-  import './supabaseClient.js';
-</script>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -19,49 +16,6 @@
       --shadow: 0 8px 20px rgba(17,24,39,.08);
       --radius:14px;
     }
-<script type="module">
-  import { supabase } from './supabaseClient.js';
-
-  const out = document.getElementById('testOut');
-
-  function log(msg) {
-    out.textContent += msg + "\n";
-    console.log(msg);
-  }
-
-  document.getElementById('btnTestSupabase').onclick = async () => {
-    out.textContent = "";
-    log("Iniciando teste...");
-
-    // 1) Verificar usuário logado
-    const { data: userData, error: userErr } = await supabase.auth.getUser();
-    if (userErr) { log("ERRO auth.getUser: " + userErr.message); return; }
-    if (!userData?.user) { log("ERRO: você NÃO está logada."); return; }
-
-    const user = userData.user;
-    log("OK logada como: " + user.email);
-    log("user_id: " + user.id);
-
-    // 2) Inserir 1 registro na tabela de notas (ajuste o nome da tabela!)
-    // TROQUE 'notas' pelo nome EXATO da sua tabela de notas no Supabase
-    const payload = {
-      user_id: user.id,
-      titulo: "Nota teste",
-      texto: "Criada pelo botão de teste",
-      criado_em: new Date().toISOString()
-    };
-
-    const { data, error } = await supabase.from('notas').insert(payload).select();
-
-    if (error) {
-      log("ERRO INSERT: " + error.message);
-      log("Detalhe: " + JSON.stringify(error, null, 2));
-      return;
-    }
-
-    log("✅ SUCESSO! Inserido: " + JSON.stringify(data, null, 2));
-  };
-</script>
 
     *{ box-sizing:border-box; }
     body{
@@ -71,15 +25,11 @@
       color:var(--text);
     }
 
-    /* =========================================================
-       ✅ ALTERAÇÃO 1/2: HEADER NÃO FIXO
-       - Antes: position: sticky; top:0; z-index:50;
-       - Agora: rola junto com a página (sem sticky/fixed)
-       ========================================================= */
+    /* HEADER NÃO FIXO */
     header{
       background:var(--card);
       border-bottom:1px solid var(--border);
-      position: static; /* <-- remove o "congelado" */
+      position: static;
       top:auto;
       z-index:auto;
     }
@@ -93,23 +43,14 @@
     h1{ margin:0 0 8px 0; font-size:20px; }
     .subtitle{ margin:0 0 14px 0; color:var(--muted); font-size:13px; }
 
-    /* =========================================================
-       ✅ ALTERAÇÃO 2/2: TABS HORIZONTAIS DE VERDADE
-       Problema original: você tem "button { width:100% }" no reset,
-       então as tabs viravam lista vertical.
-       Solução: sobrescrever só nas .tab-btn com width:auto.
-       + No mobile: barra rolável horizontal
-       ========================================================= */
-
     /* Tabs (pílula) */
     .tabs{
       display:flex;
       gap:8px;
       align-items:center;
-      flex-wrap:wrap; /* desktop: pode quebrar se faltar espaço */
+      flex-wrap:wrap;
     }
 
-    /* mobile: melhor rolar horizontal do que empilhar */
     @media (max-width: 720px){
       .tabs{
         flex-wrap:nowrap;
@@ -128,8 +69,6 @@
       font-size:14px;
       color:var(--text);
       transition:.12s ease;
-
-      /* ✅ ESSENCIAL: desfaz o width:100% do seu reset global */
       width:auto;
       flex:0 0 auto;
       white-space:nowrap;
@@ -156,7 +95,6 @@
     }
     .panel.active{ display:block; }
 
-    /* Título por aba */
     .panel-title{
       font-size:18px;
       font-weight:650;
@@ -247,7 +185,6 @@
     .right{ text-align:right; }
     hr.sep{ margin:18px 0; border:none; border-top:1px solid var(--border); }
 
-    /* Filtros padrão */
     .filter-bar{
       display:grid;
       gap:12px;
@@ -278,2083 +215,2268 @@
       border:1px solid var(--border);
       box-shadow: var(--shadow);
     }
+
+    /* Tela de login */
+    #authArea{
+      max-width:420px;
+      margin:32px auto;
+      background:var(--card);
+      border-radius:var(--radius);
+      padding:20px;
+      box-shadow:var(--shadow);
+      border:1px solid var(--border);
+    }
+    #authArea h2{ margin-top:0; }
   </style>
 </head>
 
 <body>
-<header>
-  <div class="container">
-    <h1>Controle Financeiro</h1>
-    <p class="subtitle">Notas, Caixa e Contas — organizado por abas</p>
 
-    <nav class="tabs" role="tablist" aria-label="Abas do sistema">
-      <button type="button" class="tab-btn" data-tab="dashboard" aria-selected="true">Dashboard</button>
-      <button type="button" class="tab-btn" data-tab="notas" aria-selected="false">Notas Fiscais</button>
-      <button type="button" class="tab-btn" data-tab="pagar" aria-selected="false">Contas a Pagar</button>
-      <button type="button" class="tab-btn" data-tab="receber" aria-selected="false">Contas a Receber</button>
-      <button type="button" class="tab-btn" data-tab="extratos" aria-selected="false">Extratos (manual)</button>
-      <button type="button" class="tab-btn" data-tab="extratoXlsx" aria-selected="false">Extrato (XLSX)</button>
-      <button type="button" class="tab-btn" data-tab="fornecedores" aria-selected="false">Fornecedores</button>
-      <button type="button" class="tab-btn" data-tab="precosVenda" aria-selected="false">Preços de Venda</button>
-      <button type="button" class="tab-btn" data-tab="caixa" aria-selected="false">Caixa</button>
-      <button type="button" class="tab-btn" data-tab="config" aria-selected="false">Configurações</button>
-    </nav>
+  <!-- ÁREA DE LOGIN / AUTENTICAÇÃO -->
+  <div id="authArea">
+    <h2>Entrar no Sistema</h2>
+    <p class="muted">Use seu e-mail e senha cadastrados no Supabase.</p>
+
+    <form id="formLogin">
+      <label>E-mail</label>
+      <input type="email" id="loginEmail" required>
+
+      <label>Senha</label>
+      <input type="password" id="loginPassword" required>
+
+      <button type="submit" style="margin-top:10px;">Entrar</button>
+    </form>
+
+    <hr class="sep">
+
+    <h3 style="margin-top:0;">Criar conta (teste)</h3>
+    <form id="formSignup">
+      <label>E-mail</label>
+      <input type="email" id="signupEmail" required>
+
+      <label>Senha</label>
+      <input type="password" id="signupPassword" required>
+
+      <button type="submit" style="margin-top:10px;">Registrar</button>
+    </form>
+
+    <p class="muted">
+      * Em produção, controle quem pode criar usuário (ex.: só admin).
+    </p>
   </div>
-</header>
 
-<main class="container">
+  <!-- APP PRINCIPAL (FICA ESCONDIDO ATÉ LOGAR) -->
+  <div id="app" style="display:none;">
 
-  <!-- DASHBOARD -->
-  <section class="panel active" id="panel-dashboard">
-    <h2 class="panel-title">Dashboard</h2>
-    <p class="panel-subtitle">Resumo rápido (dados salvos no navegador)</p>
+    <header>
+      <div class="container" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+        <div>
+          <h1>Controle Financeiro</h1>
+          <p class="subtitle">Notas, Caixa e Contas — organizado por abas</p>
+        </div>
+        <div style="min-width:180px;text-align:right;">
+          <div id="userInfo" class="muted" style="margin-bottom:6px;">Usuário: -</div>
+          <button type="button" id="btnLogout" class="btn-secondary" style="width:auto;">Sair</button>
+        </div>
+      </div>
 
-    <div class="card">
-      <div class="grid cols-4">
+      <div class="container">
+        <nav class="tabs" role="tablist" aria-label="Abas do sistema">
+          <button type="button" class="tab-btn" data-tab="dashboard" aria-selected="true">Dashboard</button>
+          <button type="button" class="tab-btn" data-tab="notas" aria-selected="false">Notas Fiscais</button>
+          <button type="button" class="tab-btn" data-tab="pagar" aria-selected="false">Contas a Pagar</button>
+          <button type="button" class="tab-btn" data-tab="receber" aria-selected="false">Contas a Receber</button>
+          <button type="button" class="tab-btn" data-tab="extratos" aria-selected="false">Extratos (manual)</button>
+          <button type="button" class="tab-btn" data-tab="extratoXlsx" aria-selected="false">Extrato (XLSX)</button>
+          <button type="button" class="tab-btn" data-tab="fornecedores" aria-selected="false">Fornecedores</button>
+          <button type="button" class="tab-btn" data-tab="precosVenda" aria-selected="false">Preços de Venda</button>
+          <button type="button" class="tab-btn" data-tab="caixa" aria-selected="false">Caixa</button>
+          <button type="button" class="tab-btn" data-tab="config" aria-selected="false">Configurações</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+
+      <!-- DASHBOARD -->
+      <section class="panel active" id="panel-dashboard">
+        <h2 class="panel-title">Dashboard</h2>
+        <p class="panel-subtitle">Resumo rápido (dados salvos no navegador)</p>
+
         <div class="card">
-          <div class="muted">Produtos</div>
-          <div style="font-size:22px; font-weight:700;" id="dashProdutos">0</div>
-        </div>
-        <div class="card">
-          <div class="muted">Fornecedores</div>
-          <div style="font-size:22px; font-weight:700;" id="dashFornecedores">0</div>
-        </div>
-        <div class="card">
-          <div class="muted">Contas a Pagar</div>
-          <div style="font-size:22px; font-weight:700;" id="dashPagar">0</div>
-        </div>
-        <div class="card">
-          <div class="muted">Movimentações Caixa</div>
-          <div style="font-size:22px; font-weight:700;" id="dashCaixa">0</div>
-        </div>
-      </div>
-
-      <div class="row cols-3" style="margin-top:14px;">
-        <div class="card">
-          <div class="muted">Pagar em aberto</div>
-          <div style="font-size:18px; font-weight:700;" id="dashPagarAberto">R$ 0,00</div>
-        </div>
-        <div class="card">
-          <div class="muted">Pagar pago</div>
-          <div style="font-size:18px; font-weight:700;" id="dashPagarPago">R$ 0,00</div>
-        </div>
-        <div class="card">
-          <div class="muted">Saldo Caixa</div>
-          <div style="font-size:18px; font-weight:700;" id="dashSaldoCaixa">R$ 0,00</div>
-        </div>
-      </div>
-
-      <div class="row cols-2" style="margin-top:14px;">
-        <button type="button" id="btnRelatorioDashboard" class="btn-secondary">Gerar relatório (imprimir/PDF)</button>
-        <button type="button" id="btnResetarDados" class="btn-secondary">Zerar dados (localStorage)</button>
-      </div>
-
-      <p class="muted">* “Zerar dados” apaga os dados apenas deste sistema no seu navegador.</p>
-    </div>
-  </section>
-
-  <!-- NOTAS -->
-  <section class="panel" id="panel-notas">
-    <h2 class="panel-title">Notas Fiscais</h2>
-    <p class="panel-subtitle">Importe NF-e XML. Se à vista: cria pagamento e lança no Caixa. Se parcelado/boleto: cria contas em aberto.</p>
-
-    <div class="card">
-      <div class="filter-bar">
-        <div>
-          <label>Pesquisar (produto / fornecedor)</label>
-          <input type="text" id="fltNotasQ" placeholder="Ex.: tomate, fornecedor x...">
-        </div>
-        <div>
-          <label>Data inicial</label>
-          <input type="date" id="fltNotasIni">
-        </div>
-        <div>
-          <label>Data final</label>
-          <input type="date" id="fltNotasFim">
-        </div>
-        <div>
-          <label>&nbsp;</label>
-          <button type="button" id="btnFiltrarNotas">Filtrar</button>
-        </div>
-        <div>
-          <label>&nbsp;</label>
-          <button type="button" id="btnRelatorioNotas" class="btn-secondary">Relatório</button>
-        </div>
-      </div>
-
-      <label for="inputXmlNfe"><strong>Importar XML da NF-e</strong></label>
-      <input type="file" id="inputXmlNfe" accept=".xml">
-      <p class="muted">Custo com imposto por item: vProd + vIPI + vICMSST + vFrete + vOutro.</p>
-
-      <div style="overflow:auto;">
-        <table class="tabela" id="tabelaItensNfe">
-          <thead>
-            <tr>
-              <th>Produto</th>
-              <th>Qtd</th>
-              <th class="right">Custo unit. c/ imposto</th>
-              <th class="right">Custo total c/ imposto</th>
-              <th>Fornecedor</th>
-              <th>Data</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 6px 0;">Produtos cadastrados (via NF-e)</h3>
-      <div style="overflow:auto;">
-        <table class="tabela" id="tabelaProdutos">
-          <thead>
-            <tr>
-              <th>Produto</th>
-              <th>Código</th>
-              <th>NCM</th>
-              <th class="right">Último custo unit.</th>
-              <th>Fornecedor</th>
-              <th>Data</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- CONTAS A PAGAR -->
-  <section class="panel" id="panel-pagar">
-    <h2 class="panel-title">Contas a Pagar</h2>
-    <p class="panel-subtitle">Parcelado só entra no Caixa após “Baixar” (pago). Campos: valor original, valor pago, data e banco.</p>
-
-    <div class="card">
-      <div class="filter-bar">
-        <div>
-          <label>Pesquisar (descrição / fornecedor)</label>
-          <input type="text" id="fltPagarQ" placeholder="Ex.: NF-e, aluguel, fornecedor...">
-        </div>
-        <div>
-          <label>Data inicial (venc.)</label>
-          <input type="date" id="fltPagarIni">
-        </div>
-        <div>
-          <label>Data final (venc.)</label>
-          <input type="date" id="fltPagarFim">
-        </div>
-        <div>
-          <label>Status</label>
-          <select id="fltPagarStatus">
-            <option value="">Todos</option>
-            <option value="ABERTO">ABERTO</option>
-            <option value="PAGO">PAGO</option>
-          </select>
-        </div>
-        <div class="row cols-2">
-          <button type="button" id="btnFiltrarPagar">Filtrar</button>
-          <button type="button" id="btnRelatorioPagar" class="btn-secondary">Relatório</button>
-        </div>
-      </div>
-
-      <hr class="sep">
-
-      <h3 style="margin:0 0 6px 0;">Nova conta (manual)</h3>
-      <div class="row cols-4">
-        <div>
-          <label>Descrição</label>
-          <input id="cpDesc" type="text" placeholder="Ex.: Compra insumos / Aluguel">
-        </div>
-        <div>
-          <label>Fornecedor</label>
-          <input id="cpForn" type="text" placeholder="Nome do fornecedor">
-        </div>
-        <div>
-          <label>Vencimento</label>
-          <input id="cpVenc" type="date">
-        </div>
-        <div>
-          <label>Valor original (R$)</label>
-          <input id="cpValor" type="number" step="0.01" placeholder="0.00">
-        </div>
-      </div>
-
-      <div class="row cols-2" style="margin-top:10px;">
-        <button type="button" id="btnSalvarPagar">Salvar</button>
-        <button type="button" id="btnLimparPagar" class="btn-secondary">Limpar</button>
-      </div>
-
-      <div style="overflow:auto;">
-        <table class="tabela" id="tabelaPagar">
-          <thead>
-            <tr>
-              <th>Descrição</th>
-              <th>Fornecedor</th>
-              <th>Vencimento</th>
-              <th class="right">Valor original</th>
-              <th class="right">Valor pago</th>
-              <th>Data pagamento</th>
-              <th>Banco</th>
-              <th>Status</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- CONTAS A RECEBER -->
-  <section class="panel" id="panel-receber">
-    <h2 class="panel-title">Contas a Receber</h2>
-    <p class="panel-subtitle">Cadastro simples + filtros + relatório.</p>
-
-    <div class="card">
-      <div class="filter-bar">
-        <div>
-          <label>Pesquisar (descrição / cliente)</label>
-          <input type="text" id="fltReceberQ" placeholder="Ex.: venda, cliente...">
-        </div>
-        <div>
-          <label>Data inicial (venc.)</label>
-          <input type="date" id="fltReceberIni">
-        </div>
-        <div>
-          <label>Data final (venc.)</label>
-          <input type="date" id="fltReceberFim">
-        </div>
-        <div>
-          <label>Status</label>
-          <select id="fltReceberStatus">
-            <option value="">Todos</option>
-            <option value="ABERTO">ABERTO</option>
-            <option value="RECEBIDO">RECEBIDO</option>
-          </select>
-        </div>
-        <div class="row cols-2">
-          <button type="button" id="btnFiltrarReceber">Filtrar</button>
-          <button type="button" id="btnRelatorioReceber" class="btn-secondary">Relatório</button>
-        </div>
-      </div>
-
-      <hr class="sep">
-
-      <h3 style="margin:0 0 6px 0;">Novo recebível</h3>
-      <div class="row cols-4">
-        <div>
-          <label>Descrição</label>
-          <input id="crDesc" type="text" placeholder="Ex.: Venda iFood / Deck">
-        </div>
-        <div>
-          <label>Cliente</label>
-          <input id="crCliente" type="text" placeholder="Nome do cliente">
-        </div>
-        <div>
-          <label>Vencimento</label>
-          <input id="crVenc" type="date">
-        </div>
-        <div>
-          <label>Valor (R$)</label>
-          <input id="crValor" type="number" step="0.01" placeholder="0.00">
-        </div>
-      </div>
-
-      <div class="row cols-2" style="margin-top:10px;">
-        <button type="button" id="btnSalvarReceber">Salvar</button>
-        <button type="button" id="btnLimparReceber" class="btn-secondary">Limpar</button>
-      </div>
-
-      <div style="overflow:auto;">
-        <table class="tabela" id="tabelaReceber">
-          <thead>
-            <tr>
-              <th>Descrição</th>
-              <th>Cliente</th>
-              <th>Vencimento</th>
-              <th class="right">Valor</th>
-              <th>Status</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- EXTRATOS MANUAL -->
-  <section class="panel" id="panel-extratos">
-    <h2 class="panel-title">Extratos (manual)</h2>
-    <p class="panel-subtitle">Cadastro simples de extratos (referência) + filtros + relatório.</p>
-
-    <div class="card">
-      <div class="filter-bar">
-        <div>
-          <label>Pesquisar (nome/banco/conta)</label>
-          <input type="text" id="fltExManQ" placeholder="Ex.: itaú, 12345, extrato...">
-        </div>
-        <div>
-          <label>Data inicial (período)</label>
-          <input type="date" id="fltExManIni">
-        </div>
-        <div>
-          <label>Data final (período)</label>
-          <input type="date" id="fltExManFim">
-        </div>
-        <div>
-          <label>&nbsp;</label>
-          <button type="button" id="btnFiltrarExMan">Filtrar</button>
-        </div>
-        <div>
-          <label>&nbsp;</label>
-          <button type="button" id="btnRelatorioExMan" class="btn-secondary">Relatório</button>
-        </div>
-      </div>
-
-      <hr class="sep">
-
-      <div class="row cols-4">
-        <div>
-          <label>Nome/Arquivo</label>
-          <input id="exNome" type="text" placeholder="ex.: extrato_jan_2026.pdf">
-        </div>
-        <div>
-          <label>Banco</label>
-          <input id="exBanco" type="text" placeholder="ex.: Itaú">
-        </div>
-        <div>
-          <label>Conta</label>
-          <input id="exConta" type="text" placeholder="ex.: 12345-6">
-        </div>
-        <div>
-          <label>Período (até)</label>
-          <input id="exPeriodo" type="date">
-        </div>
-      </div>
-
-      <div class="row cols-2">
-        <div>
-          <label>Saldo Inicial (R$)</label>
-          <input id="exSaldoIni" type="number" step="0.01" placeholder="0.00">
-        </div>
-        <div>
-          <label>Saldo Final (R$)</label>
-          <input id="exSaldoFim" type="number" step="0.01" placeholder="0.00">
-        </div>
-      </div>
-
-      <div class="row cols-2" style="margin-top:10px;">
-        <button type="button" id="btnSalvarExtratoManual">Salvar Extrato</button>
-        <button type="button" id="btnLimparExtratoManual" class="btn-secondary">Limpar</button>
-      </div>
-
-      <div style="overflow:auto;">
-        <table class="tabela" id="tabelaExtratoManual">
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>Banco</th>
-              <th>Conta</th>
-              <th>Período</th>
-              <th class="right">Saldo Ini</th>
-              <th class="right">Saldo Fim</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-
-      <p class="muted">* Upload real de arquivo não é realizado (somente referência).</p>
-    </div>
-  </section>
-
-  <!-- EXTRATO XLSX -->
-  <section class="panel" id="panel-extratoXlsx">
-    <h2 class="panel-title">Extrato (XLSX)</h2>
-    <p class="panel-subtitle">Importe XLSX do banco + filtros + relatório.</p>
-
-    <div class="card">
-      <div class="filter-bar">
-        <div>
-          <label>Pesquisar (descrição/histórico)</label>
-          <input type="text" id="fltXlsxQ" placeholder="Ex.: TED, PIX, boleto...">
-        </div>
-        <div>
-          <label>Data inicial</label>
-          <input type="date" id="filtroExtratoIni">
-        </div>
-        <div>
-          <label>Data final</label>
-          <input type="date" id="filtroExtratoFim">
-        </div>
-        <div>
-          <label>Tipo</label>
-          <select id="filtroExtratoTipo">
-            <option value="">Todos</option>
-            <option value="ENTRADA">Entrada</option>
-            <option value="SAIDA">Saída</option>
-          </select>
-        </div>
-        <div class="row cols-2">
-          <button type="button" id="btnFiltrarExtrato">Filtrar</button>
-          <button type="button" id="btnRelatorioXlsx" class="btn-secondary">Relatório</button>
-        </div>
-      </div>
-
-      <label for="inputExtrato"><strong>Importar arquivo XLSX</strong></label>
-      <input type="file" id="inputExtrato" accept=".xlsx">
-      <p class="muted">
-        * Ajuste os índices das colunas no JS se necessário (row[0]..row[5]).
-      </p>
-
-      <div class="row cols-2">
-        <button type="button" id="btnLimparExtrato" class="btn-secondary">Limpar filtros</button>
-        <button type="button" id="btnLimparLancamentos" class="btn-secondary">Limpar lançamentos importados</button>
-      </div>
-
-      <div style="overflow:auto;">
-        <table class="tabela" id="tabelaExtrato">
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Descrição</th>
-              <th>Histórico</th>
-              <th>Tipo</th>
-              <th class="right">Valor</th>
-              <th class="right">Saldo</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- FORNECEDORES -->
-  <section class="panel" id="panel-fornecedores">
-    <h2 class="panel-title">Fornecedores</h2>
-    <p class="panel-subtitle">CRUD + busca por produto no histórico (gerado pela NF-e).</p>
-
-    <div class="card">
-      <div class="filter-bar">
-        <div>
-          <label>Pesquisar fornecedor</label>
-          <input type="text" id="fltFornQ" placeholder="Nome, CNPJ, contato...">
-        </div>
-        <div>
-          <label>&nbsp;</label>
-          <button type="button" id="btnFiltrarFornecedores">Filtrar</button>
-        </div>
-        <div>
-          <label>&nbsp;</label>
-          <button type="button" id="btnRelatorioFornecedores" class="btn-secondary">Relatório</button>
-        </div>
-        <div></div><div></div>
-      </div>
-
-      <hr class="sep">
-
-      <h3 style="margin:0 0 6px 0;">Cadastro / Edição</h3>
-      <form id="formFornecedor">
-        <input type="hidden" id="fornecedorId">
-        <div class="row cols-2">
-          <div>
-            <label>Nome</label>
-            <input type="text" id="fornecedorNome" required>
+          <div class="grid cols-4">
+            <div class="card">
+              <div class="muted">Produtos</div>
+              <div style="font-size:22px; font-weight:700;" id="dashProdutos">0</div>
+            </div>
+            <div class="card">
+              <div class="muted">Fornecedores</div>
+              <div style="font-size:22px; font-weight:700;" id="dashFornecedores">0</div>
+            </div>
+            <div class="card">
+              <div class="muted">Contas a Pagar</div>
+              <div style="font-size:22px; font-weight:700;" id="dashPagar">0</div>
+            </div>
+            <div class="card">
+              <div class="muted">Movimentações Caixa</div>
+              <div style="font-size:22px; font-weight:700;" id="dashCaixa">0</div>
+            </div>
           </div>
-          <div>
-            <label>CNPJ</label>
-            <input type="text" id="fornecedorCnpj" placeholder="00.000.000/0000-00">
+
+          <div class="row cols-3" style="margin-top:14px;">
+            <div class="card">
+              <div class="muted">Pagar em aberto</div>
+              <div style="font-size:18px; font-weight:700;" id="dashPagarAberto">R$ 0,00</div>
+            </div>
+            <div class="card">
+              <div class="muted">Pagar pago</div>
+              <div style="font-size:18px; font-weight:700;" id="dashPagarPago">R$ 0,00</div>
+            </div>
+            <div class="card">
+              <div class="muted">Saldo Caixa</div>
+              <div style="font-size:18px; font-weight:700;" id="dashSaldoCaixa">R$ 0,00</div>
+            </div>
+          </div>
+
+          <div class="row cols-2" style="margin-top:14px;">
+            <button type="button" id="btnRelatorioDashboard" class="btn-secondary">Gerar relatório (imprimir/PDF)</button>
+            <button type="button" id="btnResetarDados" class="btn-secondary">Zerar dados (localStorage)</button>
+          </div>
+
+          <p class="muted">* “Zerar dados” apaga os dados apenas deste sistema no seu navegador.</p>
+        </div>
+      </section>
+
+      <!-- NOTAS -->
+      <section class="panel" id="panel-notas">
+        <h2 class="panel-title">Notas Fiscais</h2>
+        <p class="panel-subtitle">
+          Importe NF-e XML. Se à vista: cria pagamento e lança no Caixa. Se parcelado/boleto: cria contas em aberto.
+        </p>
+
+        <div class="card">
+          <div class="filter-bar">
+            <div>
+              <label>Pesquisar (produto / fornecedor)</label>
+              <input type="text" id="fltNotasQ" placeholder="Ex.: tomate, fornecedor x...">
+            </div>
+            <div>
+              <label>Data inicial</label>
+              <input type="date" id="fltNotasIni">
+            </div>
+            <div>
+              <label>Data final</label>
+              <input type="date" id="fltNotasFim">
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="button" id="btnFiltrarNotas">Filtrar</button>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="button" id="btnRelatorioNotas" class="btn-secondary">Relatório</button>
+            </div>
+          </div>
+
+          <label for="inputXmlNfe"><strong>Importar XML da NF-e</strong></label>
+          <input type="file" id="inputXmlNfe" accept=".xml">
+          <p class="muted">Custo com imposto por item: vProd + vIPI + vICMSST + vFrete + vOutro.</p>
+
+          <div style="overflow:auto;">
+            <table class="tabela" id="tabelaItensNfe">
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Qtd</th>
+                  <th class="right">Custo unit. c/ imposto</th>
+                  <th class="right">Custo total c/ imposto</th>
+                  <th>Fornecedor</th>
+                  <th>Data</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
           </div>
         </div>
 
-        <div class="row cols-2">
+        <div class="card">
+          <h3 style="margin:0 0 6px 0;">Produtos cadastrados (via NF-e)</h3>
+          <div style="overflow:auto;">
+            <table class="tabela" id="tabelaProdutos">
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Código</th>
+                  <th>NCM</th>
+                  <th class="right">Último custo unit.</th>
+                  <th>Fornecedor</th>
+                  <th>Data</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTAS A PAGAR -->
+      <section class="panel" id="panel-pagar">
+        <h2 class="panel-title">Contas a Pagar</h2>
+        <p class="panel-subtitle">
+          Parcelado só entra no Caixa após “Baixar” (pago). Campos: valor original, valor pago, data e banco.
+        </p>
+
+        <div class="card">
+          <div class="filter-bar">
+            <div>
+              <label>Pesquisar (descrição / fornecedor)</label>
+              <input type="text" id="fltPagarQ" placeholder="Ex.: NF-e, aluguel, fornecedor...">
+            </div>
+            <div>
+              <label>Data inicial (venc.)</label>
+              <input type="date" id="fltPagarIni">
+            </div>
+            <div>
+              <label>Data final (venc.)</label>
+              <input type="date" id="fltPagarFim">
+            </div>
+            <div>
+              <label>Status</label>
+              <select id="fltPagarStatus">
+                <option value="">Todos</option>
+                <option value="ABERTO">ABERTO</option>
+                <option value="PAGO">PAGO</option>
+              </select>
+            </div>
+            <div class="row cols-2">
+              <button type="button" id="btnFiltrarPagar">Filtrar</button>
+              <button type="button" id="btnRelatorioPagar" class="btn-secondary">Relatório</button>
+            </div>
+          </div>
+
+          <hr class="sep">
+
+          <h3 style="margin:0 0 6px 0;">Nova conta (manual)</h3>
+          <div class="row cols-4">
+            <div>
+              <label>Descrição</label>
+              <input id="cpDesc" type="text" placeholder="Ex.: Compra insumos / Aluguel">
+            </div>
+            <div>
+              <label>Fornecedor</label>
+              <input id="cpForn" type="text" placeholder="Nome do fornecedor">
+            </div>
+            <div>
+              <label>Vencimento</label>
+              <input id="cpVenc" type="date">
+            </div>
+            <div>
+              <label>Valor original (R$)</label>
+              <input id="cpValor" type="number" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+
+          <div class="row cols-2" style="margin-top:10px;">
+            <button type="button" id="btnSalvarPagar">Salvar</button>
+            <button type="button" id="btnLimparPagar" class="btn-secondary">Limpar</button>
+          </div>
+
+          <div style="overflow:auto;">
+            <table class="tabela" id="tabelaPagar">
+              <thead>
+                <tr>
+                  <th>Descrição</th>
+                  <th>Fornecedor</th>
+                  <th>Vencimento</th>
+                  <th class="right">Valor original</th>
+                  <th class="right">Valor pago</th>
+                  <th>Data pagamento</th>
+                  <th>Banco</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTAS A RECEBER -->
+      <section class="panel" id="panel-receber">
+        <h2 class="panel-title">Contas a Receber</h2>
+        <p class="panel-subtitle">Cadastro simples + filtros + relatório.</p>
+
+        <div class="card">
+          <div class="filter-bar">
+            <div>
+              <label>Pesquisar (descrição / cliente)</label>
+              <input type="text" id="fltReceberQ" placeholder="Ex.: venda, cliente...">
+            </div>
+            <div>
+              <label>Data inicial (venc.)</label>
+              <input type="date" id="fltReceberIni">
+            </div>
+            <div>
+              <label>Data final (venc.)</label>
+              <input type="date" id="fltReceberFim">
+            </div>
+            <div>
+              <label>Status</label>
+              <select id="fltReceberStatus">
+                <option value="">Todos</option>
+                <option value="ABERTO">ABERTO</option>
+                <option value="RECEBIDO">RECEBIDO</option>
+              </select>
+            </div>
+            <div class="row cols-2">
+              <button type="button" id="btnFiltrarReceber">Filtrar</button>
+              <button type="button" id="btnRelatorioReceber" class="btn-secondary">Relatório</button>
+            </div>
+          </div>
+
+          <hr class="sep">
+
+          <h3 style="margin:0 0 6px 0;">Novo recebível</h3>
+          <div class="row cols-4">
+            <div>
+              <label>Descrição</label>
+              <input id="crDesc" type="text" placeholder="Ex.: Venda iFood / Deck">
+            </div>
+            <div>
+              <label>Cliente</label>
+              <input id="crCliente" type="text" placeholder="Nome do cliente">
+            </div>
+            <div>
+              <label>Vencimento</label>
+              <input id="crVenc" type="date">
+            </div>
+            <div>
+              <label>Valor (R$)</label>
+              <input id="crValor" type="number" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+
+          <div class="row cols-2" style="margin-top:10px;">
+            <button type="button" id="btnSalvarReceber">Salvar</button>
+            <button type="button" id="btnLimparReceber" class="btn-secondary">Limpar</button>
+          </div>
+
+          <div style="overflow:auto;">
+            <table class="tabela" id="tabelaReceber">
+              <thead>
+                <tr>
+                  <th>Descrição</th>
+                  <th>Cliente</th>
+                  <th>Vencimento</th>
+                  <th class="right">Valor</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- EXTRATOS MANUAL -->
+      <section class="panel" id="panel-extratos">
+        <h2 class="panel-title">Extratos (manual)</h2>
+        <p class="panel-subtitle">Cadastro simples de extratos (referência) + filtros + relatório.</p>
+
+        <div class="card">
+          <div class="filter-bar">
+            <div>
+              <label>Pesquisar (nome/banco/conta)</label>
+              <input type="text" id="fltExManQ" placeholder="Ex.: itaú, 12345, extrato...">
+            </div>
+            <div>
+              <label>Data inicial (período)</label>
+              <input type="date" id="fltExManIni">
+            </div>
+            <div>
+              <label>Data final (período)</label>
+              <input type="date" id="fltExManFim">
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="button" id="btnFiltrarExMan">Filtrar</button>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="button" id="btnRelatorioExMan" class="btn-secondary">Relatório</button>
+            </div>
+          </div>
+
+          <hr class="sep">
+
+          <div class="row cols-4">
+            <div>
+              <label>Nome/Arquivo</label>
+              <input id="exNome" type="text" placeholder="ex.: extrato_jan_2026.pdf">
+            </div>
+            <div>
+              <label>Banco</label>
+              <input id="exBanco" type="text" placeholder="ex.: Itaú">
+            </div>
+            <div>
+              <label>Conta</label>
+              <input id="exConta" type="text" placeholder="ex.: 12345-6">
+            </div>
+            <div>
+              <label>Período (até)</label>
+              <input id="exPeriodo" type="date">
+            </div>
+          </div>
+
+          <div class="row cols-2">
+            <div>
+              <label>Saldo Inicial (R$)</label>
+              <input id="exSaldoIni" type="number" step="0.01" placeholder="0.00">
+            </div>
+            <div>
+              <label>Saldo Final (R$)</label>
+              <input id="exSaldoFim" type="number" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+
+          <div class="row cols-2" style="margin-top:10px;">
+            <button type="button" id="btnSalvarExtratoManual">Salvar Extrato</button>
+            <button type="button" id="btnLimparExtratoManual" class="btn-secondary">Limpar</button>
+          </div>
+
+          <div style="overflow:auto;">
+            <table class="tabela" id="tabelaExtratoManual">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Banco</th>
+                  <th>Conta</th>
+                  <th>Período</th>
+                  <th class="right">Saldo Ini</th>
+                  <th class="right">Saldo Fim</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <p class="muted">* Upload real de arquivo não é realizado (somente referência).</p>
+        </div>
+      </section>
+
+      <!-- EXTRATO XLSX -->
+      <section class="panel" id="panel-extratoXlsx">
+        <h2 class="panel-title">Extrato (XLSX)</h2>
+        <p class="panel-subtitle">Importe XLSX do banco + filtros + relatório.</p>
+
+        <div class="card">
+          <div class="filter-bar">
+            <div>
+              <label>Pesquisar (descrição/histórico)</label>
+              <input type="text" id="fltXlsxQ" placeholder="Ex.: TED, PIX, boleto...">
+            </div>
+            <div>
+              <label>Data inicial</label>
+              <input type="date" id="filtroExtratoIni">
+            </div>
+            <div>
+              <label>Data final</label>
+              <input type="date" id="filtroExtratoFim">
+            </div>
+            <div>
+              <label>Tipo</label>
+              <select id="filtroExtratoTipo">
+                <option value="">Todos</option>
+                <option value="ENTRADA">Entrada</option>
+                <option value="SAIDA">Saída</option>
+              </select>
+            </div>
+            <div class="row cols-2">
+              <button type="button" id="btnFiltrarExtrato">Filtrar</button>
+              <button type="button" id="btnRelatorioXlsx" class="btn-secondary">Relatório</button>
+            </div>
+          </div>
+
+          <label for="inputExtrato"><strong>Importar arquivo XLSX</strong></label>
+          <input type="file" id="inputExtrato" accept=".xlsx">
+          <p class="muted">
+            * Ajuste os índices das colunas no JS se necessário (row[0]..row[5]).
+          </p>
+
+          <div class="row cols-2">
+            <button type="button" id="btnLimparExtrato" class="btn-secondary">Limpar filtros</button>
+            <button type="button" id="btnLimparLancamentos" class="btn-secondary">Limpar lançamentos importados</button>
+          </div>
+
+          <div style="overflow:auto;">
+            <table class="tabela" id="tabelaExtrato">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Descrição</th>
+                  <th>Histórico</th>
+                  <th>Tipo</th>
+                  <th class="right">Valor</th>
+                  <th class="right">Saldo</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- FORNECEDORES -->
+      <section class="panel" id="panel-fornecedores">
+        <h2 class="panel-title">Fornecedores</h2>
+        <p class="panel-subtitle">CRUD + busca por produto no histórico (gerado pela NF-e).</p>
+
+        <div class="card">
+          <div class="filter-bar">
+            <div>
+              <label>Pesquisar fornecedor</label>
+              <input type="text" id="fltFornQ" placeholder="Nome, CNPJ, contato...">
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="button" id="btnFiltrarFornecedores">Filtrar</button>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="button" id="btnRelatorioFornecedores" class="btn-secondary">Relatório</button>
+            </div>
+            <div></div><div></div>
+          </div>
+
+          <hr class="sep">
+
+          <h3 style="margin:0 0 6px 0;">Cadastro / Edição</h3>
+          <form id="formFornecedor">
+            <input type="hidden" id="fornecedorId">
+            <div class="row cols-2">
+              <div>
+                <label>Nome</label>
+                <input type="text" id="fornecedorNome" required>
+              </div>
+              <div>
+                <label>CNPJ</label>
+                <input type="text" id="fornecedorCnpj" placeholder="00.000.000/0000-00">
+              </div>
+            </div>
+
+            <div class="row cols-2">
+              <div>
+                <label>Contato</label>
+                <input type="text" id="fornecedorContato" placeholder="tel/email">
+              </div>
+              <div>
+                <label>Observações</label>
+                <input type="text" id="fornecedorObs" placeholder="obs">
+              </div>
+            </div>
+
+            <div class="row cols-2" style="margin-top:10px;">
+              <button type="submit">Salvar</button>
+              <button type="button" id="btnCancelarFornecedor" class="btn-secondary">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 6px 0;">Lista de fornecedores</h3>
+          <div style="overflow:auto;">
+            <table class="tabela" id="tabelaFornecedores">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>CNPJ</th>
+                  <th>Contato</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 6px 0;">Buscar produto (histórico)</h3>
+
+          <div class="row cols-3">
+            <div style="grid-column: span 2;">
+              <label>Produto (nome ou parte)</label>
+              <input type="text" id="buscaProdutoFornecedor" placeholder="Ex.: Tomate, Coca, Farinha...">
+            </div>
+            <div class="row cols-2" style="align-self:end;">
+              <button type="button" id="btnBuscarProdutoFornecedor">Buscar</button>
+              <button type="button" id="btnLimparBuscaProduto" class="btn-secondary">Limpar</button>
+            </div>
+          </div>
+
+          <div style="overflow:auto;">
+            <table class="tabela" id="tabelaHistoricoProdutoFornecedor">
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Fornecedor</th>
+                  <th>Data</th>
+                  <th class="right">Custo unit. c/ imposto</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="muted">* Dados vêm do histórico gerado na importação do XML NF-e.</p>
+        </div>
+      </section>
+
+      <!-- PREÇOS DE VENDA -->
+      <section class="panel" id="panel-precosVenda">
+        <h2 class="panel-title">Preços de Venda</h2>
+        <p class="panel-subtitle">Deck/Anota Aí = custo × 1.5 | iFood = custo × 2.0</p>
+
+        <div class="card">
+          <div class="filter-bar">
+            <div>
+              <label>Pesquisar produto</label>
+              <input type="text" id="fltPrecosQ" placeholder="Nome do produto...">
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="button" id="btnFiltrarPrecos">Filtrar</button>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="button" id="btnRelatorioPrecos" class="btn-secondary">Relatório</button>
+            </div>
+            <div></div><div></div>
+          </div>
+
+          <div style="overflow:auto;">
+            <table class="tabela" id="tabelaPrecosVenda">
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th class="right">Custo unit. c/ imposto</th>
+                  <th class="right">Preço (Deck/Anota Aí) +50%</th>
+                  <th class="right">Preço (iFood) +100%</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CAIXA -->
+      <section class="panel" id="panel-caixa">
+        <h2 class="panel-title">Caixa</h2>
+        <p class="panel-subtitle">
+          Parcelado só aparece aqui quando “baixar” o boleto/título. Mostra valor original, valor pago, data e banco.
+        </p>
+
+        <div class="card">
+          <div class="filter-bar">
+            <div>
+              <label>Pesquisar (descrição)</label>
+              <input type="text" id="fltCxQ" placeholder="Ex.: pagamento nf, boleto...">
+            </div>
+            <div>
+              <label>Data inicial</label>
+              <input type="date" id="fltCxIni">
+            </div>
+            <div>
+              <label>Data final</label>
+              <input type="date" id="fltCxFim">
+            </div>
+            <div>
+              <label>Tipo</label>
+              <select id="fltCxTipo">
+                <option value="">Todos</option>
+                <option value="ENTRADA">Entrada</option>
+                <option value="SAIDA">Saída</option>
+              </select>
+            </div>
+            <div class="row cols-2">
+              <button type="button" id="btnFiltrarCaixa">Filtrar</button>
+              <button type="button" id="btnRelatorioCaixa" class="btn-secondary">Relatório</button>
+            </div>
+          </div>
+
+          <hr class="sep">
+
+          <h3 style="margin:0 0 6px 0;">Lançamento manual (opcional)</h3>
+          <div class="row cols-5">
+            <div>
+              <label>Data pagamento</label>
+              <input id="cxData" type="date">
+            </div>
+            <div>
+              <label>Tipo</label>
+              <select id="cxTipo">
+                <option value="ENTRADA">Entrada</option>
+                <option value="SAIDA">Saída</option>
+              </select>
+            </div>
+            <div style="grid-column: span 2;">
+              <label>Descrição</label>
+              <input id="cxDesc" type="text" placeholder="Ex.: ajuste manual">
+            </div>
+            <div>
+              <label>Valor (R$)</label>
+              <input id="cxValor" type="number" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+
+          <div class="row cols-3" style="margin-top:10px;">
+            <button type="button" id="btnLancamentoCaixa">Lançar</button>
+            <button type="button" id="btnLimparCaixa" class="btn-secondary">Limpar</button>
+            <button type="button" id="btnLimparMovCaixa" class="btn-secondary">Limpar movimentações</button>
+          </div>
+
+          <div class="right" style="margin-top:10px;">
+            <strong>Saldo:</strong> <span id="cxSaldo">R$ 0,00</span>
+          </div>
+
+          <div style="overflow:auto;">
+            <table class="tabela" id="tabelaCaixa">
+              <thead>
+                <tr>
+                  <th>Data pagamento</th>
+                  <th>Tipo</th>
+                  <th>Descrição</th>
+                  <th class="right">Valor original</th>
+                  <th class="right">Valor pago</th>
+                  <th>Banco</th>
+                  <th>Origem</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <p class="muted">* Entradas automáticas do parcelado só aparecem aqui após baixa (pago).</p>
+        </div>
+      </section>
+
+      <!-- CONFIG -->
+      <section class="panel" id="panel-config">
+        <h2 class="panel-title">Configurações</h2>
+        <p class="panel-subtitle">Saldo inicial do caixa + utilidades.</p>
+
+        <div class="card">
+          <label>Saldo inicial global do caixa (R$)</label>
+          <input type="number" step="0.01" id="cfgSaldoInicial" placeholder="0.00">
+
+          <div class="row cols-2" style="margin-top:10px;">
+            <button type="button" id="btnSalvarConfig">Salvar</button>
+            <button type="button" id="btnRelatorioConfig" class="btn-secondary">Relatório</button>
+          </div>
+
+          <p class="muted">* Usado como base do saldo do Caixa.</p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- MODAL BAIXA -->
+    <div id="modalBaixa" class="modal-backdrop" aria-hidden="true">
+      <div class="modal">
+        <h3 style="margin:0 0 6px 0;">Baixar pagamento</h3>
+        <p class="muted" style="margin-top:0;">Informe os dados do pagamento para registrar no Caixa.</p>
+
+        <input type="hidden" id="baixaIdConta">
+
+        <div class="row cols-3">
           <div>
-            <label>Contato</label>
-            <input type="text" id="fornecedorContato" placeholder="tel/email">
+            <label>Valor original (R$)</label>
+            <input type="text" id="baixaValorOriginal" disabled>
           </div>
           <div>
-            <label>Observações</label>
-            <input type="text" id="fornecedorObs" placeholder="obs">
+            <label>Valor pago (R$)</label>
+            <input type="number" step="0.01" id="baixaValorPago" placeholder="0.00">
+          </div>
+          <div>
+            <label>Data do pagamento</label>
+            <input type="date" id="baixaDataPagamento">
+          </div>
+        </div>
+
+        <div class="row cols-2">
+          <div>
+            <label>Banco que pagou</label>
+            <input type="text" id="baixaBanco" placeholder="Ex.: Itaú, Bradesco...">
+          </div>
+          <div>
+            <label>Observação</label>
+            <input type="text" id="baixaObs" placeholder="Ex.: pago via DDA / agendado">
           </div>
         </div>
 
         <div class="row cols-2" style="margin-top:10px;">
-          <button type="submit">Salvar</button>
-          <button type="button" id="btnCancelarFornecedor" class="btn-secondary">Cancelar</button>
+          <button type="button" id="btnConfirmarBaixa">Confirmar baixa</button>
+          <button type="button" id="btnCancelarBaixa" class="btn-secondary">Cancelar</button>
         </div>
-      </form>
-    </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 6px 0;">Lista de fornecedores</h3>
-      <div style="overflow:auto;">
-        <table class="tabela" id="tabelaFornecedores">
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>CNPJ</th>
-              <th>Contato</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
       </div>
     </div>
 
-    <div class="card">
-      <h3 style="margin:0 0 6px 0;">Buscar produto (histórico)</h3>
-
-      <div class="row cols-3">
-        <div style="grid-column: span 2;">
-          <label>Produto (nome ou parte)</label>
-          <input type="text" id="buscaProdutoFornecedor" placeholder="Ex.: Tomate, Coca, Farinha...">
-        </div>
-        <div class="row cols-2" style="align-self:end;">
-          <button type="button" id="btnBuscarProdutoFornecedor">Buscar</button>
-          <button type="button" id="btnLimparBuscaProduto" class="btn-secondary">Limpar</button>
-        </div>
-      </div>
-
-      <div style="overflow:auto;">
-        <table class="tabela" id="tabelaHistoricoProdutoFornecedor">
-          <thead>
-            <tr>
-              <th>Produto</th>
-              <th>Fornecedor</th>
-              <th>Data</th>
-              <th class="right">Custo unit. c/ imposto</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <p class="muted">* Dados vêm do histórico gerado na importação do XML NF-e.</p>
-    </div>
-  </section>
-
-  <!-- PREÇOS DE VENDA -->
-  <section class="panel" id="panel-precosVenda">
-    <h2 class="panel-title">Preços de Venda</h2>
-    <p class="panel-subtitle">Deck/Anota Aí = custo × 1.5 | iFood = custo × 2.0</p>
-
-    <div class="card">
-      <div class="filter-bar">
-        <div>
-          <label>Pesquisar produto</label>
-          <input type="text" id="fltPrecosQ" placeholder="Nome do produto...">
-        </div>
-        <div>
-          <label>&nbsp;</label>
-          <button type="button" id="btnFiltrarPrecos">Filtrar</button>
-        </div>
-        <div>
-          <label>&nbsp;</label>
-          <button type="button" id="btnRelatorioPrecos" class="btn-secondary">Relatório</button>
-        </div>
-        <div></div><div></div>
-      </div>
-
-      <div style="overflow:auto;">
-        <table class="tabela" id="tabelaPrecosVenda">
-          <thead>
-            <tr>
-              <th>Produto</th>
-              <th class="right">Custo unit. c/ imposto</th>
-              <th class="right">Preço (Deck/Anota Aí) +50%</th>
-              <th class="right">Preço (iFood) +100%</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- CAIXA -->
-  <section class="panel" id="panel-caixa">
-    <h2 class="panel-title">Caixa</h2>
-    <p class="panel-subtitle">Parcelado só aparece aqui quando “baixar” o boleto/título. Mostra valor original, valor pago, data e banco.</p>
-
-    <div class="card">
-      <div class="filter-bar">
-        <div>
-          <label>Pesquisar (descrição)</label>
-          <input type="text" id="fltCxQ" placeholder="Ex.: pagamento nf, boleto...">
-        </div>
-        <div>
-          <label>Data inicial</label>
-          <input type="date" id="fltCxIni">
-        </div>
-        <div>
-          <label>Data final</label>
-          <input type="date" id="fltCxFim">
-        </div>
-        <div>
-          <label>Tipo</label>
-          <select id="fltCxTipo">
-            <option value="">Todos</option>
-            <option value="ENTRADA">Entrada</option>
-            <option value="SAIDA">Saída</option>
-          </select>
-        </div>
-        <div class="row cols-2">
-          <button type="button" id="btnFiltrarCaixa">Filtrar</button>
-          <button type="button" id="btnRelatorioCaixa" class="btn-secondary">Relatório</button>
-        </div>
-      </div>
-
-      <hr class="sep">
-
-      <h3 style="margin:0 0 6px 0;">Lançamento manual (opcional)</h3>
-      <div class="row cols-5">
-        <div>
-          <label>Data pagamento</label>
-          <input id="cxData" type="date">
-        </div>
-        <div>
-          <label>Tipo</label>
-          <select id="cxTipo">
-            <option value="ENTRADA">Entrada</option>
-            <option value="SAIDA">Saída</option>
-          </select>
-        </div>
-        <div style="grid-column: span 2;">
-          <label>Descrição</label>
-          <input id="cxDesc" type="text" placeholder="Ex.: ajuste manual">
-        </div>
-        <div>
-          <label>Valor (R$)</label>
-          <input id="cxValor" type="number" step="0.01" placeholder="0.00">
-        </div>
-      </div>
-
-      <div class="row cols-3" style="margin-top:10px;">
-        <button type="button" id="btnLancamentoCaixa">Lançar</button>
-        <button type="button" id="btnLimparCaixa" class="btn-secondary">Limpar</button>
-        <button type="button" id="btnLimparMovCaixa" class="btn-secondary">Limpar movimentações</button>
-      </div>
-
-      <div class="right" style="margin-top:10px;">
-        <strong>Saldo:</strong> <span id="cxSaldo">R$ 0,00</span>
-      </div>
-
-      <div style="overflow:auto;">
-        <table class="tabela" id="tabelaCaixa">
-          <thead>
-            <tr>
-              <th>Data pagamento</th>
-              <th>Tipo</th>
-              <th>Descrição</th>
-              <th class="right">Valor original</th>
-              <th class="right">Valor pago</th>
-              <th>Banco</th>
-              <th>Origem</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-
-      <p class="muted">* Entradas automáticas do parcelado só aparecem aqui após baixa (pago).</p>
-    </div>
-  </section>
-<button id="btnTestSupabase">TESTAR SUPABASE (inserir 1 nota)</button>
-<pre id="testOut" style="white-space:pre-wrap;background:#111;color:#0f0;padding:10px;"></pre>
-  <!-- CONFIG -->
-  <section class="panel" id="panel-config">
-    <h2 class="panel-title">Configurações</h2>
-    <p class="panel-subtitle">Saldo inicial do caixa + utilidades.</p>
-
-    <div class="card">
-      <label>Saldo inicial global do caixa (R$)</label>
-      <input type="number" step="0.01" id="cfgSaldoInicial" placeholder="0.00">
-
-      <div class="row cols-2" style="margin-top:10px;">
-        <button type="button" id="btnSalvarConfig">Salvar</button>
-        <button type="button" id="btnRelatorioConfig" class="btn-secondary">Relatório</button>
-      </div>
-
-      <p class="muted">* Usado como base do saldo do Caixa.</p>
-    </div>
-  </section>
-
-</main>
-
-<!-- MODAL BAIXA -->
-<div id="modalBaixa" class="modal-backdrop" aria-hidden="true">
-  <div class="modal">
-    <h3 style="margin:0 0 6px 0;">Baixar pagamento</h3>
-    <p class="muted" style="margin-top:0;">Informe os dados do pagamento para registrar no Caixa.</p>
-
-    <input type="hidden" id="baixaIdConta">
-
-    <div class="row cols-3">
-      <div>
-        <label>Valor original (R$)</label>
-        <input type="text" id="baixaValorOriginal" disabled>
-      </div>
-      <div>
-        <label>Valor pago (R$)</label>
-        <input type="number" step="0.01" id="baixaValorPago" placeholder="0.00">
-      </div>
-      <div>
-        <label>Data do pagamento</label>
-        <input type="date" id="baixaDataPagamento">
-      </div>
-    </div>
-
-    <div class="row cols-2">
-      <div>
-        <label>Banco que pagou</label>
-        <input type="text" id="baixaBanco" placeholder="Ex.: Itaú, Bradesco...">
-      </div>
-      <div>
-        <label>Observação</label>
-        <input type="text" id="baixaObs" placeholder="Ex.: pago via DDA / agendado">
-      </div>
-    </div>
-
-    <div class="row cols-2" style="margin-top:10px;">
-      <button type="button" id="btnConfirmarBaixa">Confirmar baixa</button>
-      <button type="button" id="btnCancelarBaixa" class="btn-secondary">Cancelar</button>
-    </div>
-  </div>
-</div>
-
-<!-- SheetJS (XLSX) -->
-<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
-
-<script>
-/* =========================================================
-   APP – Controle Financeiro (1 arquivo)
-   - Abas por clique
-   - Filtro + Relatório em todas as abas
-   - XML NF-e -> Contas a Pagar (+ Caixa se à vista)
-   - Parcelado só entra no Caixa quando baixar (pago)
-   ========================================================= */
-
-document.addEventListener("DOMContentLoaded", () => {
-
-  /* ---------- Storage ---------- */
-  const LS = {
-    get(key, fallback){
-      try { const v = JSON.parse(localStorage.getItem(key)); return (v === null || v === undefined) ? fallback : v; }
-      catch(e){ return fallback; }
-    },
-    set(key, value){ localStorage.setItem(key, JSON.stringify(value)); },
-    del(key){ localStorage.removeItem(key); }
-  };
-
-  function uid(){
-    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    return "id_" + Date.now() + "_" + Math.floor(Math.random()*100000);
-  }
-
-  function parseBRNumber(v){
-    if(v === null || v === undefined) return 0;
-    const s = String(v).trim();
-    if(!s) return 0;
-    const normalized = s.replace(/\./g, "").replace(",", ".");
-    const n = Number(normalized);
-    return Number.isFinite(n) ? n : 0;
-  }
-
-  function formatBRL(n){
-    return Number(n || 0).toLocaleString("pt-BR", { style:"currency", currency:"BRL" });
-  }
-
-  function formatDateBR(input){
-    if(!input) return "";
-    const s = String(input).trim();
-    if(/^\d{4}-\d{2}-\d{2}$/.test(s)){
-      const [y,m,d] = s.split("-");
-      return `${d}/${m}/${y}`;
-    }
-    if(/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
-    const dt = new Date(s);
-    if(!isNaN(dt.getTime())){
-      const d = String(dt.getDate()).padStart(2,"0");
-      const m = String(dt.getMonth()+1).padStart(2,"0");
-      const y = dt.getFullYear();
-      return `${d}/${m}/${y}`;
-    }
-    return s;
-  }
-
-  function brToISO(br){
-    if(!br) return "";
-    const s = String(br).trim();
-    if(/^\d{2}\/\d{2}\/\d{4}$/.test(s)){
-      const [d,m,y] = s.split("/");
-      return `${y}-${m}-${d}`;
-    }
-    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-    return "";
-  }
-
-  function inDateRange(isoOrBr, iniIso, fimIso){
-    if(!iniIso && !fimIso) return true;
-    const iso = /^\d{2}\/\d{2}\/\d{4}$/.test(String(isoOrBr||"")) ? brToISO(isoOrBr) : (isoOrBr||"");
-    if(!iso) return false;
-    const t = new Date(iso).getTime();
-    if(iniIso){
-      const ti = new Date(iniIso).getTime();
-      if(t < ti) return false;
-    }
-    if(fimIso){
-      const tf = new Date(fimIso).getTime();
-      if(t > tf) return false;
-    }
-    return true;
-  }
-
-  /* ---------- Keys ---------- */
-  const K = {
-    fornecedores: "fornecedores",
-    produtos: "produtos",
-    historico: "historicoComprasProduto",
-    extrato: "lancamentosExtrato",
-    extratoManual: "extratosManuais",
-    pagar: "contasPagar",
-    receber: "contasReceber",
-    caixa: "lancamentosCaixa",
-    config: "configFinanceiro"
-  };
-
-  /* ---------- Tabs ---------- */
-  const tabButtons = document.querySelectorAll(".tab-btn");
-  const panels = document.querySelectorAll(".panel");
-
-  function activate(tab){
-    tabButtons.forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false"));
-    panels.forEach(p => p.classList.toggle("active", p.id === `panel-${tab}`));
-
-    // refresh da aba
-    if(tab === "dashboard") renderDashboard();
-    if(tab === "notas") { renderProdutosTabela(); renderItensNfeTabela([]); }
-    if(tab === "pagar") renderPagar();
-    if(tab === "receber") renderReceber();
-    if(tab === "extratos") renderExtratoManual();
-    if(tab === "extratoXlsx") renderExtratoTabela(applyExtratoFilters(loadExtrato()));
-    if(tab === "fornecedores") renderFornecedores();
-    if(tab === "precosVenda") renderPrecosVenda();
-    if(tab === "caixa") renderCaixa();
-    if(tab === "config") loadConfigToUI();
-  }
-
-  tabButtons.forEach(btn => btn.addEventListener("click", (e) => { e.preventDefault(); activate(btn.dataset.tab); }));
-  activate("dashboard");
-
-  /* ---------- Relatório (todas as abas) ---------- */
-  const reportState = { title: "", html: "" };
-
-  function gerarRelatorioHtml(titulo, htmlConteudo){
-    const w = window.open("", "_blank");
-    w.document.write(`
-      <html lang="pt-BR">
-        <head>
-          <meta charset="utf-8"/>
-          <title>${titulo}</title>
-          <style>
-            body{ font-family: Arial, sans-serif; padding:18px; }
-            h2{ margin:0 0 12px 0; }
-            .muted{ color:#666; font-size:12px; }
-            table{ width:100%; border-collapse:collapse; font-size:12px; margin-top:10px; }
-            th,td{ border:1px solid #ddd; padding:6px; text-align:left; }
-            th{ background:#f3f4f6; }
-          </style>
-        </head>
-        <body>
-          <h2>${titulo}</h2>
-          <div class="muted">Gerado em: ${new Date().toLocaleString("pt-BR")}</div>
-          <div style="margin-top:10px;">
-            ${htmlConteudo}
-          </div>
-          <script>
-            setTimeout(() => window.print(), 300);
-          <\/script>
-        </body>
-      </html>
-    `);
-    w.document.close();
-  }
-
-  function gerarRelatorioDoPanel(tab){
-    const panel = document.getElementById(`panel-${tab}`);
-    if(!panel) return;
-    const html = panel.querySelector(".card") ? panel.innerHTML : panel.innerHTML;
-    gerarRelatorioHtml(`Relatório - ${tab}`, html);
-  }
-
-  // botões relatório
-  document.getElementById("btnRelatorioDashboard")?.addEventListener("click", () => gerarRelatorioDoPanel("dashboard"));
-  document.getElementById("btnRelatorioNotas")?.addEventListener("click", () => gerarRelatorioDoPanel("notas"));
-  document.getElementById("btnRelatorioPagar")?.addEventListener("click", () => gerarRelatorioDoPanel("pagar"));
-  document.getElementById("btnRelatorioReceber")?.addEventListener("click", () => gerarRelatorioDoPanel("receber"));
-  document.getElementById("btnRelatorioExMan")?.addEventListener("click", () => gerarRelatorioDoPanel("extratos"));
-  document.getElementById("btnRelatorioXlsx")?.addEventListener("click", () => gerarRelatorioDoPanel("extratoXlsx"));
-  document.getElementById("btnRelatorioFornecedores")?.addEventListener("click", () => gerarRelatorioDoPanel("fornecedores"));
-  document.getElementById("btnRelatorioPrecos")?.addEventListener("click", () => gerarRelatorioDoPanel("precosVenda"));
-  document.getElementById("btnRelatorioCaixa")?.addEventListener("click", () => gerarRelatorioDoPanel("caixa"));
-  document.getElementById("btnRelatorioConfig")?.addEventListener("click", () => gerarRelatorioDoPanel("config"));
-
-  /* =========================================================
-     TODO O RESTANTE DO SEU JS ORIGINAL SEGUE AQUI
-     (mantido sem alterações)
-     ========================================================= */
-
-  /* =========================================================
-     FORNECEDORES
-     ========================================================= */
-  function loadFornecedores(){ return LS.get(K.fornecedores, []); }
-  function saveFornecedores(lista){ LS.set(K.fornecedores, lista); }
-
-  function renderFornecedores(){
-    const tbody = document.querySelector("#tabelaFornecedores tbody");
-    if(!tbody) return;
-    tbody.innerHTML = "";
-
-    const q = (document.getElementById("fltFornQ").value || "").trim().toLowerCase();
-    const lista = loadFornecedores().filter(f => {
-      if(!q) return true;
-      return (f.nome||"").toLowerCase().includes(q) ||
-             (f.cnpj||"").toLowerCase().includes(q) ||
-             (f.contato||"").toLowerCase().includes(q);
-    });
-
-    lista.forEach(f => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${f.nome||""}</td>
-        <td>${f.cnpj||""}</td>
-        <td>${f.contato||""}</td>
-        <td style="display:flex; gap:8px;">
-          <button type="button" data-edit="${f.id}">Editar</button>
-          <button type="button" data-del="${f.id}" class="btn-secondary">Excluir</button>
-        </td>
-      `;
-      tbody.appendChild(tr);
-    });
-  }
-
-  document.getElementById("btnFiltrarFornecedores")?.addEventListener("click", renderFornecedores);
-
-  function upsertFornecedor(f){
-    const lista = loadFornecedores();
-    const idx = lista.findIndex(x => x.id === f.id);
-    if(idx >= 0) lista[idx] = f; else lista.push(f);
-    saveFornecedores(lista);
-  }
-
-  function limparFormFornecedor(){
-    document.getElementById("fornecedorId").value = "";
-    document.getElementById("fornecedorNome").value = "";
-    document.getElementById("fornecedorCnpj").value = "";
-    document.getElementById("fornecedorContato").value = "";
-    document.getElementById("fornecedorObs").value = "";
-  }
-
-  document.getElementById("formFornecedor")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const id = document.getElementById("fornecedorId").value || uid();
-    const f = {
-      id,
-      nome: document.getElementById("fornecedorNome").value.trim(),
-      cnpj: document.getElementById("fornecedorCnpj").value.trim(),
-      contato: document.getElementById("fornecedorContato").value.trim(),
-      observacoes: document.getElementById("fornecedorObs").value.trim()
-    };
-    upsertFornecedor(f);
-    renderFornecedores();
-    limparFormFornecedor();
-    renderDashboard();
-  });
-
-  document.getElementById("btnCancelarFornecedor")?.addEventListener("click", limparFormFornecedor);
-
-  document.querySelector("#tabelaFornecedores tbody")?.addEventListener("click", (e) => {
-    const editId = e.target.getAttribute("data-edit");
-    const delId = e.target.getAttribute("data-del");
-    if(editId){
-      const f = loadFornecedores().find(x => x.id === editId);
-      if(!f) return;
-      document.getElementById("fornecedorId").value = f.id;
-      document.getElementById("fornecedorNome").value = f.nome || "";
-      document.getElementById("fornecedorCnpj").value = f.cnpj || "";
-      document.getElementById("fornecedorContato").value = f.contato || "";
-      document.getElementById("fornecedorObs").value = f.observacoes || "";
-    }
-    if(delId){
-      saveFornecedores(loadFornecedores().filter(x => x.id !== delId));
-      renderFornecedores();
-      renderDashboard();
-    }
-  });
-
-  function obterOuCriarFornecedor(nome, cnpj){
-    const lista = loadFornecedores();
-    const n = (nome || "").trim().toLowerCase();
-    const c = (cnpj || "").trim();
-    let found = lista.find(f => (c && f.cnpj === c) || (n && (f.nome||"").toLowerCase() === n));
-    if(found) return found;
-    const novo = { id: uid(), nome: nome || "Fornecedor", cnpj: cnpj || "", contato:"", observacoes:"" };
-    lista.push(novo);
-    saveFornecedores(lista);
-    return novo;
-  }
-
-  /* =========================================================
-     HISTÓRICO + BUSCA PRODUTO
-     ========================================================= */
-  function loadHistorico(){ return LS.get(K.historico, []); }
-  function saveHistorico(lista){ LS.set(K.historico, lista); }
-
-  document.getElementById("btnBuscarProdutoFornecedor")?.addEventListener("click", () => {
-    const termo = (document.getElementById("buscaProdutoFornecedor").value || "").trim().toLowerCase();
-    const tbody = document.querySelector("#tabelaHistoricoProdutoFornecedor tbody");
-    tbody.innerHTML = "";
-    if(!termo) return;
-
-    const hist = loadHistorico()
-      .filter(h => (h.produtoNome || "").toLowerCase().includes(termo))
-      .sort((a,b) => new Date((b.dataCompra||"1970-01-01")) - new Date((a.dataCompra||"1970-01-01")));
-
-    hist.forEach(h => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${h.produtoNome || ""}</td>
-        <td>${h.fornecedorNome || ""}</td>
-        <td>${formatDateBR(h.dataCompra)}</td>
-        <td class="right">${formatBRL(h.custoUnitarioComImposto || 0)}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-  });
-
-  document.getElementById("btnLimparBuscaProduto")?.addEventListener("click", () => {
-    document.getElementById("buscaProdutoFornecedor").value = "";
-    document.querySelector("#tabelaHistoricoProdutoFornecedor tbody").innerHTML = "";
-  });
-
-  /* =========================================================
-     PRODUTOS + PREÇOS
-     ========================================================= */
-  function loadProdutos(){ return LS.get(K.produtos, []); }
-  function saveProdutos(lista){ LS.set(K.produtos, lista); }
-
-  function renderPrecosVenda(){
-    const q = (document.getElementById("fltPrecosQ").value || "").trim().toLowerCase();
-    const tbody = document.querySelector("#tabelaPrecosVenda tbody");
-    if(!tbody) return;
-    tbody.innerHTML = "";
-
-    const produtos = loadProdutos().filter(p => !q || (p.nome||"").toLowerCase().includes(q));
-
-    produtos.forEach(p => {
-      const custo = Number(p.custoUnitarioComImposto || 0);
-      const preco50 = custo * 1.5;
-      const preco100 = custo * 2.0;
-
-      p.precoDeck_AnotaAi = preco50;
-      p.precoIFood = preco100;
-
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${p.nome||""}</td>
-        <td class="right">${formatBRL(custo)}</td>
-        <td class="right">${formatBRL(preco50)}</td>
-        <td class="right">${formatBRL(preco100)}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-    saveProdutos(loadProdutos()); // mantém persistido
-  }
-
-  document.getElementById("btnFiltrarPrecos")?.addEventListener("click", renderPrecosVenda);
-
-  function renderProdutosTabela(){
-    const q = (document.getElementById("fltNotasQ").value || "").trim().toLowerCase();
-    const ini = document.getElementById("fltNotasIni").value;
-    const fim = document.getElementById("fltNotasFim").value;
-
-    const tbody = document.querySelector("#tabelaProdutos tbody");
-    if(!tbody) return;
-    tbody.innerHTML = "";
-
-    const produtos = loadProdutos().filter(p => {
-      const matchQ = !q || (p.nome||"").toLowerCase().includes(q) || (p.fornecedorNome||"").toLowerCase().includes(q);
-      const matchD = inDateRange(p.dataUltimaCompra||"", ini, fim);
-      return matchQ && matchD;
-    });
-
-    produtos.forEach(p => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${p.nome||""}</td>
-        <td>${p.codigo||""}</td>
-        <td>${p.ncm||""}</td>
-        <td class="right">${formatBRL(p.custoUnitarioComImposto||0)}</td>
-        <td>${p.fornecedorNome||""}</td>
-        <td>${formatDateBR(p.dataUltimaCompra||"")}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-  }
-
-  document.getElementById("btnFiltrarNotas")?.addEventListener("click", () => {
-    renderProdutosTabela();
-  });
-
-  /* =========================================================
-     NOTAS – tabela de itens importados (visual)
-     ========================================================= */
-  function renderItensNfeTabela(itens){
-    const q = (document.getElementById("fltNotasQ").value || "").trim().toLowerCase();
-    const ini = document.getElementById("fltNotasIni").value;
-    const fim = document.getElementById("fltNotasFim").value;
-
-    const tbody = document.querySelector("#tabelaItensNfe tbody");
-    if(!tbody) return;
-    tbody.innerHTML = "";
-
-    (itens||[]).filter(it => {
-      const matchQ = !q || (it.nome||"").toLowerCase().includes(q) || (it.fornecedor||"").toLowerCase().includes(q);
-      const matchD = inDateRange(it.data||"", ini, fim);
-      return matchQ && matchD;
-    }).forEach(it => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${it.nome||""}</td>
-        <td>${it.qtd||""}</td>
-        <td class="right">${formatBRL(it.custoUnit||0)}</td>
-        <td class="right">${formatBRL(it.custoTotal||0)}</td>
-        <td>${it.fornecedor||""}</td>
-        <td>${formatDateBR(it.data||"")}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-  }
-
-  /* =========================================================
-     CONTAS A PAGAR (com baixa e integração com Caixa)
-     ========================================================= */
-  function loadPagar(){ return LS.get(K.pagar, []); }
-  function savePagar(lista){ LS.set(K.pagar, lista); }
-
-  function renderPagar(){
-    const q = (document.getElementById("fltPagarQ").value || "").trim().toLowerCase();
-    const ini = document.getElementById("fltPagarIni").value;
-    const fim = document.getElementById("fltPagarFim").value;
-    const st = document.getElementById("fltPagarStatus").value;
-
-    const tbody = document.querySelector("#tabelaPagar tbody");
-    if(!tbody) return;
-    tbody.innerHTML = "";
-
-    const lista = loadPagar().filter(c => {
-      const matchQ = !q || (c.desc||"").toLowerCase().includes(q) || (c.forn||"").toLowerCase().includes(q);
-      const matchD = inDateRange(c.venc||"", ini, fim);
-      const matchS = !st || (c.status === st);
-      return matchQ && matchD && matchS;
-    });
-
-    lista.forEach(c => {
-      const valorOriginal = Number(c.valorOriginal ?? c.valor ?? 0);
-      const valorPago = Number(c.valorPago ?? 0);
-
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${c.desc || ""}</td>
-        <td>${c.forn || ""}</td>
-        <td>${c.venc || ""}</td>
-        <td class="right">${formatBRL(valorOriginal)}</td>
-        <td class="right">${c.status === "PAGO" ? formatBRL(valorPago) : ""}</td>
-        <td>${c.status === "PAGO" ? formatDateBR(c.dataPagamento) : ""}</td>
-        <td>${c.status === "PAGO" ? (c.bancoPagamento || "") : ""}</td>
-        <td>${c.status || "ABERTO"}</td>
-        <td style="display:flex; gap:8px; flex-wrap:wrap;">
-          ${c.status !== "PAGO"
-            ? `<button type="button" data-baixar="${c.id}">Baixar</button>`
-            : `<button type="button" data-estornar="${c.id}" class="btn-secondary">Estornar</button>`
-          }
-          <button type="button" data-del="${c.id}" class="btn-secondary">Excluir</button>
-        </td>
-      `;
-      tbody.appendChild(tr);
-    });
-  }
-
-  document.getElementById("btnFiltrarPagar")?.addEventListener("click", renderPagar);
-
-  document.getElementById("btnLimparPagar")?.addEventListener("click", () => {
-    document.getElementById("cpDesc").value = "";
-    document.getElementById("cpForn").value = "";
-    document.getElementById("cpVenc").value = "";
-    document.getElementById("cpValor").value = "";
-  });
-
-  document.getElementById("btnSalvarPagar")?.addEventListener("click", () => {
-    const desc = document.getElementById("cpDesc").value.trim();
-    const forn = document.getElementById("cpForn").value.trim();
-    const venc = document.getElementById("cpVenc").value;
-    const valor = parseBRNumber(document.getElementById("cpValor").value);
-
-    if(!desc || !venc || !valor){
-      alert("Preencha descrição, vencimento e valor.");
-      return;
-    }
-
-    const lista = loadPagar();
-    lista.push({
-      id: uid(),
-      desc,
-      forn,
-      venc,
-      valorOriginal: valor,
-      status: "ABERTO",
-      valorPago: null,
-      dataPagamento: null,
-      bancoPagamento: null,
-      origem: "Manual"
-    });
-
-    savePagar(lista);
-    renderPagar();
-    renderDashboard();
-    document.getElementById("cpDesc").value = "";
-    document.getElementById("cpForn").value = "";
-    document.getElementById("cpVenc").value = "";
-    document.getElementById("cpValor").value = "";
-  });
-
-  /* Modal Baixa */
-  function abrirModalBaixa(idConta){
-    const conta = loadPagar().find(x => x.id === idConta);
-    if(!conta) return;
-
-    const valorOriginal = Number(conta.valorOriginal ?? conta.valor ?? 0);
-    document.getElementById("baixaIdConta").value = conta.id;
-    document.getElementById("baixaValorOriginal").value = formatBRL(valorOriginal);
-    document.getElementById("baixaValorPago").value = valorOriginal;
-    document.getElementById("baixaDataPagamento").value = new Date().toISOString().slice(0,10);
-    document.getElementById("baixaBanco").value = "";
-    document.getElementById("baixaObs").value = "";
-
-    document.getElementById("modalBaixa").style.display = "block";
-    document.getElementById("modalBaixa").setAttribute("aria-hidden","false");
-  }
-
-  function fecharModalBaixa(){
-    document.getElementById("modalBaixa").style.display = "none";
-    document.getElementById("modalBaixa").setAttribute("aria-hidden","true");
-  }
-
-  document.getElementById("btnCancelarBaixa")?.addEventListener("click", fecharModalBaixa);
-
-  function loadCaixa(){ return LS.get(K.caixa, []); }
-  function saveCaixa(lista){ LS.set(K.caixa, lista); }
-
-  function confirmarBaixa(){
-    const idConta = document.getElementById("baixaIdConta").value;
-    const valorPago = parseBRNumber(document.getElementById("baixaValorPago").value);
-    const dataPagamento = document.getElementById("baixaDataPagamento").value;
-    const banco = document.getElementById("baixaBanco").value.trim();
-    const obs = document.getElementById("baixaObs").value.trim();
-
-    if(!idConta || !valorPago || !dataPagamento || !banco){
-      alert("Preencha Valor pago, Data do pagamento e Banco.");
-      return;
-    }
-
-    const pagar = loadPagar();
-    const idx = pagar.findIndex(x => x.id === idConta);
-    if(idx < 0) return;
-
-    const conta = pagar[idx];
-    const valorOriginal = Number(conta.valorOriginal ?? conta.valor ?? 0);
-
-    conta.status = "PAGO";
-    conta.valorPago = valorPago;
-    conta.dataPagamento = dataPagamento;
-    conta.bancoPagamento = banco;
-    conta.obsPagamento = obs || "";
-
-    pagar[idx] = conta;
-    savePagar(pagar);
-
-    // lança no caixa AGORA
-    const caixa = loadCaixa();
-    caixa.push({
-      id: uid(),
-      dataPagamento,
-      tipo: "SAIDA",
-      descricao: `Pagamento: ${conta.desc || ""} (${conta.forn || ""})`,
-      valorOriginal,
-      valorPago,
-      banco,
-      origem: "Baixa Conta a Pagar",
-      contaPagarId: conta.id
-    });
-    saveCaixa(caixa);
-
-    fecharModalBaixa();
-    renderPagar();
-    renderCaixa();
-    renderDashboard();
-  }
-
-  document.getElementById("btnConfirmarBaixa")?.addEventListener("click", confirmarBaixa);
-
-  function estornarBaixa(idConta){
-    const pagar = loadPagar();
-    const idx = pagar.findIndex(x => x.id === idConta);
-    if(idx < 0) return;
-    if(!confirm("Confirma estornar? (remove do Caixa e volta para ABERTO)")) return;
-
-    pagar[idx].status = "ABERTO";
-    pagar[idx].valorPago = null;
-    pagar[idx].dataPagamento = null;
-    pagar[idx].bancoPagamento = null;
-    pagar[idx].obsPagamento = null;
-    savePagar(pagar);
-
-    // remove do caixa o lançamento vinculado
-    const caixa = loadCaixa().filter(x => x.contaPagarId !== idConta);
-    saveCaixa(caixa);
-
-    renderPagar();
-    renderCaixa();
-    renderDashboard();
-  }
-
-  document.querySelector("#tabelaPagar tbody")?.addEventListener("click", (e) => {
-    const del = e.target.getAttribute("data-del");
-    const baixar = e.target.getAttribute("data-baixar");
-    const estornar = e.target.getAttribute("data-estornar");
-
-    if(baixar) abrirModalBaixa(baixar);
-    if(estornar) estornarBaixa(estornar);
-
-    if(del){
-      const pagar = loadPagar().find(x => x.id === del);
-      const isPago = pagar && pagar.status === "PAGO";
-      if(isPago){
-        if(!confirm("Essa conta está PAGA. Excluir também removerá o lançamento do Caixa. Continuar?")) return;
-        saveCaixa(loadCaixa().filter(x => x.contaPagarId !== del));
+  </div> <!-- fim #app -->
+
+  <!-- SheetJS (XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+  <!-- JS PRINCIPAL COM SUPABASE + APP -->
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    // ================== SUPABASE CONFIG ==================
+    const SUPABASE_URL = 'https://SUA-URL-PROJETO.supabase.co';       // TODO: trocar
+    const SUPABASE_ANON_KEY = 'SUA_CHAVE_ANON_PUBLICA';               // TODO: trocar
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let currentRole = 'user';
+
+    function updateAuthUI(user){
+      const authArea = document.getElementById('authArea');
+      const app = document.getElementById('app');
+      const userInfo = document.getElementById('userInfo');
+
+      if(user){
+        authArea.style.display = 'none';
+        app.style.display = 'block';
+        if(userInfo){
+          userInfo.textContent = `Usuário: ${user.email || user.id}`;
+        }
+      } else {
+        authArea.style.display = 'block';
+        app.style.display = 'none';
+        if(userInfo){
+          userInfo.textContent = 'Usuário: -';
+        }
       }
-      savePagar(loadPagar().filter(x => x.id !== del));
-      renderPagar(); renderCaixa(); renderDashboard();
     }
-  });
 
-  /* =========================================================
-     CONTAS A RECEBER
-     ========================================================= */
-  function loadReceber(){ return LS.get(K.receber, []); }
-  function saveReceber(lista){ LS.set(K.receber, lista); }
+    async function loadUserRole(userId){
+      try{
+        const { data, error } = await supabase
+          .from('profiles')  // Tabela de perfis (id = auth.user.id, coluna "role")
+          .select('role')
+          .eq('id', userId)
+          .single();
 
-  function renderReceber(){
-    const q = (document.getElementById("fltReceberQ").value || "").trim().toLowerCase();
-    const ini = document.getElementById("fltReceberIni").value;
-    const fim = document.getElementById("fltReceberFim").value;
-    const st = document.getElementById("fltReceberStatus").value;
+        if(error){
+          console.warn('Erro ao buscar role do usuário:', error.message);
+          currentRole = 'user';
+          aplicarPermissoesNaUI();
+          return;
+        }
 
-    const tbody = document.querySelector("#tabelaReceber tbody");
-    if(!tbody) return;
-    tbody.innerHTML = "";
-
-    const lista = loadReceber().filter(c => {
-      const matchQ = !q || (c.desc||"").toLowerCase().includes(q) || (c.cliente||"").toLowerCase().includes(q);
-      const matchD = inDateRange(c.venc||"", ini, fim);
-      const matchS = !st || (c.status === st);
-      return matchQ && matchD && matchS;
-    });
-
-    lista.forEach(c => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${c.desc||""}</td>
-        <td>${c.cliente||""}</td>
-        <td>${c.venc||""}</td>
-        <td class="right">${formatBRL(c.valor||0)}</td>
-        <td>${c.status||"ABERTO"}</td>
-        <td style="display:flex; gap:8px;">
-          ${c.status !== "RECEBIDO" ? `<button type="button" data-receber="${c.id}">Receber</button>` : `<button type="button" data-estornar="${c.id}" class="btn-secondary">Estornar</button>`}
-          <button type="button" data-del="${c.id}" class="btn-secondary">Excluir</button>
-        </td>
-      `;
-      tbody.appendChild(tr);
-    });
-  }
-
-  document.getElementById("btnFiltrarReceber")?.addEventListener("click", renderReceber);
-
-  document.getElementById("btnSalvarReceber")?.addEventListener("click", () => {
-    const desc = document.getElementById("crDesc").value.trim();
-    const cliente = document.getElementById("crCliente").value.trim();
-    const venc = document.getElementById("crVenc").value;
-    const valor = parseBRNumber(document.getElementById("crValor").value);
-    if(!desc || !venc || !valor){
-      alert("Preencha descrição, vencimento e valor.");
-      return;
+        currentRole = data?.role || 'user';
+        aplicarPermissoesNaUI();
+      }catch(err){
+        console.error('Erro inesperado ao carregar role:', err);
+        currentRole = 'user';
+        aplicarPermissoesNaUI();
+      }
     }
-    const lista = loadReceber();
-    lista.push({ id: uid(), desc, cliente, venc, valor, status:"ABERTO" });
-    saveReceber(lista);
-    renderReceber();
-    document.getElementById("crDesc").value="";
-    document.getElementById("crCliente").value="";
-    document.getElementById("crVenc").value="";
-    document.getElementById("crValor").value="";
-  });
 
-  document.getElementById("btnLimparReceber")?.addEventListener("click", () => {
-    document.getElementById("crDesc").value="";
-    document.getElementById("crCliente").value="";
-    document.getElementById("crVenc").value="";
-    document.getElementById("crValor").value="";
-  });
+    function aplicarPermissoesNaUI(){
+      // Exemplo: apenas admin vê aba de Config
+      const tabConfig = document.querySelector('.tab-btn[data-tab="config"]');
+      const panelConfig = document.getElementById('panel-config');
 
-  function receberConta(id){
-    const lista = loadReceber();
-    const idx = lista.findIndex(x => x.id === id);
-    if(idx < 0) return;
-    lista[idx].status = "RECEBIDO";
-    saveReceber(lista);
+      if(!tabConfig || !panelConfig) return;
 
-    // opcional: lançar entrada no caixa
-    const caixa = loadCaixa();
-    caixa.push({
-      id: uid(),
-      dataPagamento: new Date().toISOString().slice(0,10),
-      tipo: "ENTRADA",
-      descricao: `Recebimento: ${lista[idx].desc} (${lista[idx].cliente||""})`,
-      valorOriginal: lista[idx].valor,
-      valorPago: lista[idx].valor,
-      banco: "Recebido",
-      origem: "Contas a Receber",
-      contaReceberId: id
-    });
-    saveCaixa(caixa);
+      if(currentRole !== 'admin'){
+        tabConfig.style.display = 'none';
+        panelConfig.style.display = 'none';
+      } else {
+        tabConfig.style.display = '';
+      }
 
-    renderReceber(); renderCaixa(); renderDashboard();
-  }
-
-  function estornarRecebimento(id){
-    const lista = loadReceber();
-    const idx = lista.findIndex(x => x.id === id);
-    if(idx < 0) return;
-    lista[idx].status = "ABERTO";
-    saveReceber(lista);
-
-    // remove lançamento caixa vinculado
-    saveCaixa(loadCaixa().filter(x => x.contaReceberId !== id));
-    renderReceber(); renderCaixa(); renderDashboard();
-  }
-
-  document.querySelector("#tabelaReceber tbody")?.addEventListener("click", (e) => {
-    const del = e.target.getAttribute("data-del");
-    const rec = e.target.getAttribute("data-receber");
-    const est = e.target.getAttribute("data-estornar");
-    if(rec) receberConta(rec);
-    if(est) estornarRecebimento(est);
-    if(del){
-      // remove caixa vinculado se existir
-      saveCaixa(loadCaixa().filter(x => x.contaReceberId !== del));
-      saveReceber(loadReceber().filter(x => x.id !== del));
-      renderReceber(); renderCaixa(); renderDashboard();
+      // Outros exemplos:
+      // if(currentRole === 'consulta'){ ... desabilitar botões de salvar ... }
     }
-  });
 
-  /* =========================================================
-     EXTRATO MANUAL
-     ========================================================= */
-  function loadExtratoManual(){ return LS.get(K.extratoManual, []); }
-  function saveExtratoManual(lista){ LS.set(K.extratoManual, lista); }
+    // LOGIN
+    document.getElementById('formLogin')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
 
-  function renderExtratoManual(){
-    const q = (document.getElementById("fltExManQ").value || "").trim().toLowerCase();
-    const ini = document.getElementById("fltExManIni").value;
-    const fim = document.getElementById("fltExManFim").value;
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if(error){
+        alert('Erro ao entrar: ' + error.message);
+        return;
+      }
 
-    const tbody = document.querySelector("#tabelaExtratoManual tbody");
-    if(!tbody) return;
-    tbody.innerHTML = "";
-
-    const lista = loadExtratoManual().filter(ex => {
-      const matchQ = !q || (ex.nome||"").toLowerCase().includes(q) || (ex.banco||"").toLowerCase().includes(q) || (ex.conta||"").toLowerCase().includes(q);
-      const matchD = inDateRange(ex.periodo||"", ini, fim);
-      return matchQ && matchD;
+      currentUser = data.user;
+      updateAuthUI(currentUser);
+      await loadUserRole(currentUser.id);
     });
 
-    lista.forEach(ex => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${ex.nome||""}</td>
-        <td>${ex.banco||""}</td>
-        <td>${ex.conta||""}</td>
-        <td>${ex.periodo||""}</td>
-        <td class="right">${formatBRL(ex.saldoIni||0)}</td>
-        <td class="right">${formatBRL(ex.saldoFim||0)}</td>
-        <td><button type="button" data-del="${ex.id}" class="btn-secondary">Excluir</button></td>
-      `;
-      tbody.appendChild(tr);
+    // SIGNUP (criação de usuário para testes)
+    document.getElementById('formSignup')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('signupEmail').value.trim();
+      const password = document.getElementById('signupPassword').value;
+
+      const { data, error } = await supabase.auth.signUp({ email, password });
+      if(error){
+        alert('Erro ao registrar: ' + error.message);
+        return;
+      }
+      alert('Usuário criado. Verifique o e-mail se a confirmação estiver habilitada no Supabase.');
     });
-  }
 
-  document.getElementById("btnFiltrarExMan")?.addEventListener("click", renderExtratoManual);
-
-  document.getElementById("btnSalvarExtratoManual")?.addEventListener("click", () => {
-    const lista = loadExtratoManual();
-    lista.push({
-      id: uid(),
-      nome: document.getElementById("exNome").value.trim(),
-      banco: document.getElementById("exBanco").value.trim(),
-      conta: document.getElementById("exConta").value.trim(),
-      periodo: document.getElementById("exPeriodo").value,
-      saldoIni: parseBRNumber(document.getElementById("exSaldoIni").value),
-      saldoFim: parseBRNumber(document.getElementById("exSaldoFim").value)
+    // LOGOUT
+    document.getElementById('btnLogout')?.addEventListener('click', async () => {
+      await supabase.auth.signOut();
     });
-    saveExtratoManual(lista);
-    renderExtratoManual();
-    limparExtratoManual();
-  });
 
-  function limparExtratoManual(){
-    document.getElementById("exNome").value="";
-    document.getElementById("exBanco").value="";
-    document.getElementById("exConta").value="";
-    document.getElementById("exPeriodo").value="";
-    document.getElementById("exSaldoIni").value="";
-    document.getElementById("exSaldoFim").value="";
-  }
-
-  document.getElementById("btnLimparExtratoManual")?.addEventListener("click", limparExtratoManual);
-
-  document.querySelector("#tabelaExtratoManual tbody")?.addEventListener("click", (e) => {
-    const del = e.target.getAttribute("data-del");
-    if(!del) return;
-    saveExtratoManual(loadExtratoManual().filter(x => x.id !== del));
-    renderExtratoManual();
-  });
-
-  /* =========================================================
-     EXTRATO XLSX (SheetJS)
-     ========================================================= */
-  function loadExtrato(){ return LS.get(K.extrato, []); }
-  function saveExtrato(lista){ LS.set(K.extrato, lista); }
-
-  function applyExtratoFilters(lista){
-    const q = (document.getElementById("fltXlsxQ").value || "").trim().toLowerCase();
-    const ini = document.getElementById("filtroExtratoIni").value;
-    const fim = document.getElementById("filtroExtratoFim").value;
-    const tipo = document.getElementById("filtroExtratoTipo").value;
-
-    return (lista||[]).filter(l => {
-      const matchQ = !q || (l.descricao||"").toLowerCase().includes(q) || (l.historico||"").toLowerCase().includes(q);
-      const matchD = inDateRange(l.data||"", ini, fim);
-      const matchT = !tipo || l.tipo === tipo;
-      return matchQ && matchD && matchT;
+    // Mudanças de sessão (login/logout em outra aba, etc.)
+    supabase.auth.onAuthStateChange(async (_event, session) => {
+      currentUser = session?.user ?? null;
+      updateAuthUI(currentUser);
+      if(currentUser){
+        await loadUserRole(currentUser.id);
+      }
     });
-  }
 
-  function renderExtratoTabela(lista){
-    const tbody = document.querySelector("#tabelaExtrato tbody");
-    if(!tbody) return;
-    tbody.innerHTML = "";
+    // Checa sessão ao carregar
+    (async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if(!error && data?.user){
+        currentUser = data.user;
+        updateAuthUI(currentUser);
+        await loadUserRole(currentUser.id);
+      } else {
+        updateAuthUI(null);
+      }
+    })();
 
-    (lista||[]).forEach(l => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${l.data||""}</td>
-        <td>${l.descricao||""}</td>
-        <td>${l.historico||""}</td>
-        <td>${l.tipo||""}</td>
-        <td class="right">${formatBRL(l.valor||0)}</td>
-        <td class="right">${l.saldo == null ? "" : formatBRL(l.saldo)}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-  }
+    // ================== APP LOCAL (SEU JS ORIGINAL) ==================
+    function initApp(){
 
-  document.getElementById("btnFiltrarExtrato")?.addEventListener("click", () => {
-    renderExtratoTabela(applyExtratoFilters(loadExtrato()));
-  });
+      /* ---------- Storage ---------- */
+      const LS = {
+        get(key, fallback){
+          try { const v = JSON.parse(localStorage.getItem(key)); return (v === null || v === undefined) ? fallback : v; }
+          catch(e){ return fallback; }
+        },
+        set(key, value){ localStorage.setItem(key, JSON.stringify(value)); },
+        del(key){ localStorage.removeItem(key); }
+      };
 
-  document.getElementById("btnLimparExtrato")?.addEventListener("click", () => {
-    document.getElementById("fltXlsxQ").value = "";
-    document.getElementById("filtroExtratoIni").value = "";
-    document.getElementById("filtroExtratoFim").value = "";
-    document.getElementById("filtroExtratoTipo").value = "";
-    renderExtratoTabela(loadExtrato());
-  });
+      function uid(){
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        return "id_" + Date.now() + "_" + Math.floor(Math.random()*100000);
+      }
 
-  document.getElementById("btnLimparLancamentos")?.addEventListener("click", () => {
-    if(!confirm("Remover todos os lançamentos importados do XLSX?")) return;
-    saveExtrato([]);
-    renderExtratoTabela([]);
-    renderDashboard();
-  });
+      function parseBRNumber(v){
+        if(v === null || v === undefined) return 0;
+        const s = String(v).trim();
+        if(!s) return 0;
+        const normalized = s.replace(/\./g, "").replace(",", ".");
+        const n = Number(normalized);
+        return Number.isFinite(n) ? n : 0;
+      }
 
-  document.getElementById("inputExtrato")?.addEventListener("change", (evt) => {
-    const file = evt.target.files && evt.target.files[0];
-    if(!file) return;
+      function formatBRL(n){
+        return Number(n || 0).toLocaleString("pt-BR", { style:"currency", currency:"BRL" });
+      }
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const data = new Uint8Array(e.target.result);
-      const wb = XLSX.read(data, { type:"array" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { header:1, raw:false });
+      function formatDateBR(input){
+        if(!input) return "";
+        const s = String(input).trim();
+        if(/^\d{4}-\d{2}-\d{2}$/.test(s)){
+          const [y,m,d] = s.split("-");
+          return `${d}/${m}/${y}`;
+        }
+        if(/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
+        const dt = new Date(s);
+        if(!isNaN(dt.getTime())){
+          const d = String(dt.getDate()).padStart(2,"0");
+          const m = String(dt.getMonth()+1).padStart(2,"0");
+          const y = dt.getFullYear();
+          return `${d}/${m}/${y}`;
+        }
+        return s;
+      }
 
-      const atual = loadExtrato();
+      function brToISO(br){
+        if(!br) return "";
+        const s = String(br).trim();
+        if(/^\d{2}\/\d{2}\/\d{4}$/.test(s)){
+          const [d,m,y] = s.split("/");
+          return `${y}-${m}-${d}`;
+        }
+        if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        return "";
+      }
 
-      for(let i=1; i<rows.length; i++){
-        const row = rows[i];
-        if(!row || !row.length) continue;
+      function inDateRange(isoOrBr, iniIso, fimIso){
+        if(!iniIso && !fimIso) return true;
+        const iso = /^\d{2}\/\d{2}\/\d{4}$/.test(String(isoOrBr||"")) ? brToISO(isoOrBr) : (isoOrBr||"");
+        if(!iso) return false;
+        const t = new Date(iso).getTime();
+        if(iniIso){
+          const ti = new Date(iniIso).getTime();
+          if(t < ti) return false;
+        }
+        if(fimIso){
+          const tf = new Date(fimIso).getTime();
+          if(t > tf) return false;
+        }
+        return true;
+      }
 
-        const dataMov   = row[0];
-        const descricao = row[1] ?? "";
-        const historico = row[2] ?? "";
-        const tipoRaw   = String(row[3] ?? "").toUpperCase();
-        const valorRaw  = row[4];
-        const saldoRaw  = row[5];
+      /* ---------- Keys ---------- */
+      const K = {
+        fornecedores: "fornecedores",
+        produtos: "produtos",
+        historico: "historicoComprasProduto",
+        extrato: "lancamentosExtrato",
+        extratoManual: "extratosManuais",
+        pagar: "contasPagar",
+        receber: "contasReceber",
+        caixa: "lancamentosCaixa",
+        config: "configFinanceiro"
+      };
 
-        let tipo = tipoRaw.includes("ENTR") ? "ENTRADA" : (tipoRaw.includes("SAI") ? "SAIDA" : "");
-        const valor = parseBRNumber(valorRaw);
-        const saldo = (saldoRaw === "" || saldoRaw == null) ? null : parseBRNumber(saldoRaw);
-        if(!tipo) tipo = (valor >= 0) ? "ENTRADA" : "SAIDA";
+      /* ---------- Tabs ---------- */
+      const tabButtons = document.querySelectorAll(".tab-btn");
+      const panels = document.querySelectorAll(".panel");
 
-        atual.push({
-          id: uid(),
-          data: formatDateBR(dataMov),
-          descricao,
-          historico,
-          tipo,
-          valor,
-          saldo
+      function activate(tab){
+        tabButtons.forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false"));
+        panels.forEach(p => p.classList.toggle("active", p.id === `panel-${tab}`));
+
+        if(tab === "dashboard") renderDashboard();
+        if(tab === "notas") { renderProdutosTabela(); renderItensNfeTabela([]); }
+        if(tab === "pagar") renderPagar();
+        if(tab === "receber") renderReceber();
+        if(tab === "extratos") renderExtratoManual();
+        if(tab === "extratoXlsx") renderExtratoTabela(applyExtratoFilters(loadExtrato()));
+        if(tab === "fornecedores") renderFornecedores();
+        if(tab === "precosVenda") renderPrecosVenda();
+        if(tab === "caixa") renderCaixa();
+        if(tab === "config") loadConfigToUI();
+      }
+
+      tabButtons.forEach(btn => btn.addEventListener("click", (e) => { e.preventDefault(); activate(btn.dataset.tab); }));
+      activate("dashboard");
+
+      /* ---------- Relatório (todas as abas) ---------- */
+      function gerarRelatorioHtml(titulo, htmlConteudo){
+        const w = window.open("", "_blank");
+        w.document.write(`
+          <html lang="pt-BR">
+            <head>
+              <meta charset="utf-8"/>
+              <title>${titulo}</title>
+              <style>
+                body{ font-family: Arial, sans-serif; padding:18px; }
+                h2{ margin:0 0 12px 0; }
+                .muted{ color:#666; font-size:12px; }
+                table{ width:100%; border-collapse:collapse; font-size:12px; margin-top:10px; }
+                th,td{ border:1px solid #ddd; padding:6px; text-align:left; }
+                th{ background:#f3f4f6; }
+              </style>
+            </head>
+            <body>
+              <h2>${titulo}</h2>
+              <div class="muted">Gerado em: ${new Date().toLocaleString("pt-BR")}</div>
+              <div style="margin-top:10px;">
+                ${htmlConteudo}
+              </div>
+              <script>
+                setTimeout(() => window.print(), 300);
+              <\/script>
+            </body>
+          </html>
+        `);
+        w.document.close();
+      }
+
+      function gerarRelatorioDoPanel(tab){
+        const panel = document.getElementById(`panel-${tab}`);
+        if(!panel) return;
+        const html = panel.innerHTML;
+        gerarRelatorioHtml(`Relatório - ${tab}`, html);
+      }
+
+      document.getElementById("btnRelatorioDashboard")?.addEventListener("click", () => gerarRelatorioDoPanel("dashboard"));
+      document.getElementById("btnRelatorioNotas")?.addEventListener("click", () => gerarRelatorioDoPanel("notas"));
+      document.getElementById("btnRelatorioPagar")?.addEventListener("click", () => gerarRelatorioDoPanel("pagar"));
+      document.getElementById("btnRelatorioReceber")?.addEventListener("click", () => gerarRelatorioDoPanel("receber"));
+      document.getElementById("btnRelatorioExMan")?.addEventListener("click", () => gerarRelatorioDoPanel("extratos"));
+      document.getElementById("btnRelatorioXlsx")?.addEventListener("click", () => gerarRelatorioDoPanel("extratoXlsx"));
+      document.getElementById("btnRelatorioFornecedores")?.addEventListener("click", () => gerarRelatorioDoPanel("fornecedores"));
+      document.getElementById("btnRelatorioPrecos")?.addEventListener("click", () => gerarRelatorioDoPanel("precosVenda"));
+      document.getElementById("btnRelatorioCaixa")?.addEventListener("click", () => gerarRelatorioDoPanel("caixa"));
+      document.getElementById("btnRelatorioConfig")?.addEventListener("click", () => gerarRelatorioDoPanel("config"));
+
+      /* ================= FORNECEDORES ================= */
+      function loadFornecedores(){ return LS.get(K.fornecedores, []); }
+      function saveFornecedores(lista){ LS.set(K.fornecedores, lista); }
+
+      function renderFornecedores(){
+        const tbody = document.querySelector("#tabelaFornecedores tbody");
+        if(!tbody) return;
+        tbody.innerHTML = "";
+
+        const q = (document.getElementById("fltFornQ").value || "").trim().toLowerCase();
+        const lista = loadFornecedores().filter(f => {
+          if(!q) return true;
+          return (f.nome||"").toLowerCase().includes(q) ||
+                 (f.cnpj||"").toLowerCase().includes(q) ||
+                 (f.contato||"").toLowerCase().includes(q);
+        });
+
+        lista.forEach(f => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${f.nome||""}</td>
+            <td>${f.cnpj||""}</td>
+            <td>${f.contato||""}</td>
+            <td style="display:flex; gap:8px;">
+              <button type="button" data-edit="${f.id}">Editar</button>
+              <button type="button" data-del="${f.id}" class="btn-secondary">Excluir</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
         });
       }
 
-      saveExtrato(atual);
-      renderExtratoTabela(applyExtratoFilters(atual));
-      renderDashboard();
-    };
+      document.getElementById("btnFiltrarFornecedores")?.addEventListener("click", renderFornecedores);
 
-    reader.readAsArrayBuffer(file);
-  });
+      function upsertFornecedor(f){
+        const lista = loadFornecedores();
+        const idx = lista.findIndex(x => x.id === f.id);
+        if(idx >= 0) lista[idx] = f; else lista.push(f);
+        saveFornecedores(lista);
+      }
 
-  /* =========================================================
-     CAIXA + CONFIG
-     ========================================================= */
-  function loadConfig(){ return LS.get(K.config, { saldoInicial: 0 }); }
-  function saveConfig(cfg){ LS.set(K.config, cfg); }
+      function limparFormFornecedor(){
+        document.getElementById("fornecedorId").value = "";
+        document.getElementById("fornecedorNome").value = "";
+        document.getElementById("fornecedorCnpj").value = "";
+        document.getElementById("fornecedorContato").value = "";
+        document.getElementById("fornecedorObs").value = "";
+      }
 
-  function loadConfigToUI(){
-    const cfg = loadConfig();
-    document.getElementById("cfgSaldoInicial").value = cfg.saldoInicial || 0;
-  }
+      document.getElementById("formFornecedor")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("fornecedorId").value || uid();
+        const f = {
+          id,
+          nome: document.getElementById("fornecedorNome").value.trim(),
+          cnpj: document.getElementById("fornecedorCnpj").value.trim(),
+          contato: document.getElementById("fornecedorContato").value.trim(),
+          observacoes: document.getElementById("fornecedorObs").value.trim()
+        };
+        upsertFornecedor(f);
+        renderFornecedores();
+        limparFormFornecedor();
+        renderDashboard();
+      });
 
-  function calcSaldoCaixa(){
-    const cfg = loadConfig();
-    let saldo = Number(cfg.saldoInicial || 0);
-    const lista = loadCaixa();
+      document.getElementById("btnCancelarFornecedor")?.addEventListener("click", limparFormFornecedor);
 
-    lista.forEach(l => {
-      const v = Number(l.valorPago ?? l.valor ?? 0);
-      saldo += (l.tipo === "ENTRADA") ? v : -v;
-    });
-    return saldo;
-  }
+      document.querySelector("#tabelaFornecedores tbody")?.addEventListener("click", (e) => {
+        const editId = e.target.getAttribute("data-edit");
+        const delId = e.target.getAttribute("data-del");
+        if(editId){
+          const f = loadFornecedores().find(x => x.id === editId);
+          if(!f) return;
+          document.getElementById("fornecedorId").value = f.id;
+          document.getElementById("fornecedorNome").value = f.nome || "";
+          document.getElementById("fornecedorCnpj").value = f.cnpj || "";
+          document.getElementById("fornecedorContato").value = f.contato || "";
+          document.getElementById("fornecedorObs").value = f.observacoes || "";
+        }
+        if(delId){
+          saveFornecedores(loadFornecedores().filter(x => x.id !== delId));
+          renderFornecedores();
+          renderDashboard();
+        }
+      });
 
-  function renderCaixa(){
-    const q = (document.getElementById("fltCxQ").value || "").trim().toLowerCase();
-    const ini = document.getElementById("fltCxIni").value;
-    const fim = document.getElementById("fltCxFim").value;
-    const tipo = document.getElementById("fltCxTipo").value;
+      function obterOuCriarFornecedor(nome, cnpj){
+        const lista = loadFornecedores();
+        const n = (nome || "").trim().toLowerCase();
+        const c = (cnpj || "").trim();
+        let found = lista.find(f => (c && f.cnpj === c) || (n && (f.nome||"").toLowerCase() === n));
+        if(found) return found;
+        const novo = { id: uid(), nome: nome || "Fornecedor", cnpj: cnpj || "", contato:"", observacoes:"" };
+        lista.push(novo);
+        saveFornecedores(lista);
+        return novo;
+      }
 
-    const tbody = document.querySelector("#tabelaCaixa tbody");
-    if(!tbody) return;
-    tbody.innerHTML = "";
+      /* ================= HISTÓRICO + BUSCA PRODUTO ================= */
+      function loadHistorico(){ return LS.get(K.historico, []); }
+      function saveHistorico(lista){ LS.set(K.historico, lista); }
 
-    const lista = loadCaixa().filter(l => {
-      const matchQ = !q || (l.descricao||"").toLowerCase().includes(q);
-      const matchD = inDateRange(l.dataPagamento || l.data || "", ini, fim);
-      const matchT = !tipo || l.tipo === tipo;
-      return matchQ && matchD && matchT;
-    });
+      document.getElementById("btnBuscarProdutoFornecedor")?.addEventListener("click", () => {
+        const termo = (document.getElementById("buscaProdutoFornecedor").value || "").trim().toLowerCase();
+        const tbody = document.querySelector("#tabelaHistoricoProdutoFornecedor tbody");
+        tbody.innerHTML = "";
+        if(!termo) return;
 
-    lista.forEach(l => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${formatDateBR(l.dataPagamento || l.data || "")}</td>
-        <td>${l.tipo || ""}</td>
-        <td>${l.descricao || ""}</td>
-        <td class="right">${formatBRL(l.valorOriginal || 0)}</td>
-        <td class="right">${formatBRL(l.valorPago ?? l.valor ?? 0)}</td>
-        <td>${l.banco || ""}</td>
-        <td>${l.origem || ""}</td>
-        <td>
-          <button type="button" class="btn-secondary" data-del="${l.id}">Excluir</button>
-        </td>
-      `;
-      tbody.appendChild(tr);
-    });
+        const hist = loadHistorico()
+          .filter(h => (h.produtoNome || "").toLowerCase().includes(termo))
+          .sort((a,b) => new Date((b.dataCompra||"1970-01-01")) - new Date((a.dataCompra||"1970-01-01")));
 
-    document.getElementById("cxSaldo").textContent = formatBRL(calcSaldoCaixa());
-  }
+        hist.forEach(h => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${h.produtoNome || ""}</td>
+            <td>${h.fornecedorNome || ""}</td>
+            <td>${formatDateBR(h.dataCompra)}</td>
+            <td class="right">${formatBRL(h.custoUnitarioComImposto || 0)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      });
 
-  document.getElementById("btnFiltrarCaixa")?.addEventListener("click", renderCaixa);
+      document.getElementById("btnLimparBuscaProduto")?.addEventListener("click", () => {
+        document.getElementById("buscaProdutoFornecedor").value = "";
+        document.querySelector("#tabelaHistoricoProdutoFornecedor tbody").innerHTML = "";
+      });
 
-  document.getElementById("btnLancamentoCaixa")?.addEventListener("click", () => {
-    const dataPagamento = document.getElementById("cxData").value;
-    const tipo = document.getElementById("cxTipo").value;
-    const desc = document.getElementById("cxDesc").value.trim();
-    const valor = parseBRNumber(document.getElementById("cxValor").value);
-    if(!dataPagamento || !desc || !valor){
-      alert("Preencha data, descrição e valor.");
-      return;
-    }
-    const lista = loadCaixa();
-    lista.push({
-      id: uid(),
-      dataPagamento,
-      tipo,
-      descricao: desc,
-      valorOriginal: valor,
-      valorPago: valor,
-      banco: "Manual",
-      origem: "Lançamento manual"
-    });
-    saveCaixa(lista);
-    renderCaixa();
-    renderDashboard();
-    document.getElementById("cxData").value="";
-    document.getElementById("cxDesc").value="";
-    document.getElementById("cxValor").value="";
-    document.getElementById("cxTipo").value="ENTRADA";
-  });
+      /* ================= PRODUTOS + PREÇOS ================= */
+      function loadProdutos(){ return LS.get(K.produtos, []); }
+      function saveProdutos(lista){ LS.set(K.produtos, lista); }
 
-  document.getElementById("btnLimparCaixa")?.addEventListener("click", () => {
-    document.getElementById("cxData").value="";
-    document.getElementById("cxDesc").value="";
-    document.getElementById("cxValor").value="";
-    document.getElementById("cxTipo").value="ENTRADA";
-  });
+      function renderPrecosVenda(){
+        const q = (document.getElementById("fltPrecosQ").value || "").trim().toLowerCase();
+        const tbody = document.querySelector("#tabelaPrecosVenda tbody");
+        if(!tbody) return;
+        tbody.innerHTML = "";
 
-  document.getElementById("btnLimparMovCaixa")?.addEventListener("click", () => {
-    if(!confirm("Remover todas as movimentações do Caixa?")) return;
-    saveCaixa([]);
-    renderCaixa();
-    renderDashboard();
-  });
+        const produtos = loadProdutos().filter(p => !q || (p.nome||"").toLowerCase().includes(q));
 
-  document.querySelector("#tabelaCaixa tbody")?.addEventListener("click", (e) => {
-    const del = e.target.getAttribute("data-del");
-    if(!del) return;
+        produtos.forEach(p => {
+          const custo = Number(p.custoUnitarioComImposto || 0);
+          const preco50 = custo * 1.5;
+          const preco100 = custo * 2.0;
 
-    const caixa = loadCaixa();
-    const mov = caixa.find(x => x.id === del);
-    if(mov && mov.contaPagarId){
-      if(!confirm("Este lançamento veio de uma BAIXA. Excluir irá reabrir a conta a pagar. Continuar?")) return;
-      const pagar = loadPagar();
-      const idx = pagar.findIndex(x => x.id === mov.contaPagarId);
-      if(idx >= 0){
+          p.precoDeck_AnotaAi = preco50;
+          p.precoIFood = preco100;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${p.nome||""}</td>
+            <td class="right">${formatBRL(custo)}</td>
+            <td class="right">${formatBRL(preco50)}</td>
+            <td class="right">${formatBRL(preco100)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        saveProdutos(loadProdutos());
+      }
+
+      document.getElementById("btnFiltrarPrecos")?.addEventListener("click", renderPrecosVenda);
+
+      function renderProdutosTabela(){
+        const q = (document.getElementById("fltNotasQ").value || "").trim().toLowerCase();
+        const ini = document.getElementById("fltNotasIni").value;
+        const fim = document.getElementById("fltNotasFim").value;
+
+        const tbody = document.querySelector("#tabelaProdutos tbody");
+        if(!tbody) return;
+        tbody.innerHTML = "";
+
+        const produtos = loadProdutos().filter(p => {
+          const matchQ = !q || (p.nome||"").toLowerCase().includes(q) || (p.fornecedorNome||"").toLowerCase().includes(q);
+          const matchD = inDateRange(p.dataUltimaCompra||"", ini, fim);
+          return matchQ && matchD;
+        });
+
+        produtos.forEach(p => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${p.nome||""}</td>
+            <td>${p.codigo||""}</td>
+            <td>${p.ncm||""}</td>
+            <td class="right">${formatBRL(p.custoUnitarioComImposto||0)}</td>
+            <td>${p.fornecedorNome||""}</td>
+            <td>${formatDateBR(p.dataUltimaCompra||"")}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById("btnFiltrarNotas")?.addEventListener("click", () => {
+        renderProdutosTabela();
+      });
+
+      /* ================= NOTAS – TABELA ITENS IMPORTADOS ================= */
+      function renderItensNfeTabela(itens){
+        const q = (document.getElementById("fltNotasQ").value || "").trim().toLowerCase();
+        const ini = document.getElementById("fltNotasIni").value;
+        const fim = document.getElementById("fltNotasFim").value;
+
+        const tbody = document.querySelector("#tabelaItensNfe tbody");
+        if(!tbody) return;
+        tbody.innerHTML = "";
+
+        (itens||[]).filter(it => {
+          const matchQ = !q || (it.nome||"").toLowerCase().includes(q) || (it.fornecedor||"").toLowerCase().includes(q);
+          const matchD = inDateRange(it.data||"", ini, fim);
+          return matchQ && matchD;
+        }).forEach(it => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${it.nome||""}</td>
+            <td>${it.qtd||""}</td>
+            <td class="right">${formatBRL(it.custoUnit||0)}</td>
+            <td class="right">${formatBRL(it.custoTotal||0)}</td>
+            <td>${it.fornecedor||""}</td>
+            <td>${formatDateBR(it.data||"")}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      /* ================= CONTAS A PAGAR ================= */
+      function loadPagar(){ return LS.get(K.pagar, []); }
+      function savePagar(lista){ LS.set(K.pagar, lista); }
+
+      function renderPagar(){
+        const q = (document.getElementById("fltPagarQ").value || "").trim().toLowerCase();
+        const ini = document.getElementById("fltPagarIni").value;
+        const fim = document.getElementById("fltPagarFim").value;
+        const st = document.getElementById("fltPagarStatus").value;
+
+        const tbody = document.querySelector("#tabelaPagar tbody");
+        if(!tbody) return;
+        tbody.innerHTML = "";
+
+        const lista = loadPagar().filter(c => {
+          const matchQ = !q || (c.desc||"").toLowerCase().includes(q) || (c.forn||"").toLowerCase().includes(q);
+          const matchD = inDateRange(c.venc||"", ini, fim);
+          const matchS = !st || (c.status === st);
+          return matchQ && matchD && matchS;
+        });
+
+        lista.forEach(c => {
+          const valorOriginal = Number(c.valorOriginal ?? c.valor ?? 0);
+          const valorPago = Number(c.valorPago ?? 0);
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${c.desc || ""}</td>
+            <td>${c.forn || ""}</td>
+            <td>${c.venc || ""}</td>
+            <td class="right">${formatBRL(valorOriginal)}</td>
+            <td class="right">${c.status === "PAGO" ? formatBRL(valorPago) : ""}</td>
+            <td>${c.status === "PAGO" ? formatDateBR(c.dataPagamento) : ""}</td>
+            <td>${c.status === "PAGO" ? (c.bancoPagamento || "") : ""}</td>
+            <td>${c.status || "ABERTO"}</td>
+            <td style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${c.status !== "PAGO"
+                ? `<button type="button" data-baixar="${c.id}">Baixar</button>`
+                : `<button type="button" data-estornar="${c.id}" class="btn-secondary">Estornar</button>`
+              }
+              <button type="button" data-del="${c.id}" class="btn-secondary">Excluir</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById("btnFiltrarPagar")?.addEventListener("click", renderPagar);
+
+      document.getElementById("btnLimparPagar")?.addEventListener("click", () => {
+        document.getElementById("cpDesc").value = "";
+        document.getElementById("cpForn").value = "";
+        document.getElementById("cpVenc").value = "";
+        document.getElementById("cpValor").value = "";
+      });
+
+      document.getElementById("btnSalvarPagar")?.addEventListener("click", () => {
+        const desc = document.getElementById("cpDesc").value.trim();
+        const forn = document.getElementById("cpForn").value.trim();
+        const venc = document.getElementById("cpVenc").value;
+        const valor = parseBRNumber(document.getElementById("cpValor").value);
+
+        if(!desc || !venc || !valor){
+          alert("Preencha descrição, vencimento e valor.");
+          return;
+        }
+
+        const lista = loadPagar();
+        lista.push({
+          id: uid(),
+          desc,
+          forn,
+          venc,
+          valorOriginal: valor,
+          status: "ABERTO",
+          valorPago: null,
+          dataPagamento: null,
+          bancoPagamento: null,
+          origem: "Manual"
+        });
+
+        savePagar(lista);
+        renderPagar();
+        renderDashboard();
+        document.getElementById("cpDesc").value = "";
+        document.getElementById("cpForn").value = "";
+        document.getElementById("cpVenc").value = "";
+        document.getElementById("cpValor").value = "";
+      });
+
+      // Modal Baixa
+      function abrirModalBaixa(idConta){
+        const conta = loadPagar().find(x => x.id === idConta);
+        if(!conta) return;
+
+        const valorOriginal = Number(conta.valorOriginal ?? conta.valor ?? 0);
+        document.getElementById("baixaIdConta").value = conta.id;
+        document.getElementById("baixaValorOriginal").value = formatBRL(valorOriginal);
+        document.getElementById("baixaValorPago").value = valorOriginal;
+        document.getElementById("baixaDataPagamento").value = new Date().toISOString().slice(0,10);
+        document.getElementById("baixaBanco").value = "";
+        document.getElementById("baixaObs").value = "";
+
+        document.getElementById("modalBaixa").style.display = "block";
+        document.getElementById("modalBaixa").setAttribute("aria-hidden","false");
+      }
+
+      function fecharModalBaixa(){
+        document.getElementById("modalBaixa").style.display = "none";
+        document.getElementById("modalBaixa").setAttribute("aria-hidden","true");
+      }
+
+      document.getElementById("btnCancelarBaixa")?.addEventListener("click", fecharModalBaixa);
+
+      function loadCaixa(){ return LS.get(K.caixa, []); }
+      function saveCaixa(lista){ LS.set(K.caixa, lista); }
+
+      function confirmarBaixa(){
+        const idConta = document.getElementById("baixaIdConta").value;
+        const valorPago = parseBRNumber(document.getElementById("baixaValorPago").value);
+        const dataPagamento = document.getElementById("baixaDataPagamento").value;
+        const banco = document.getElementById("baixaBanco").value.trim();
+        const obs = document.getElementById("baixaObs").value.trim();
+
+        if(!idConta || !valorPago || !dataPagamento || !banco){
+          alert("Preencha Valor pago, Data do pagamento e Banco.");
+          return;
+        }
+
+        const pagar = loadPagar();
+        const idx = pagar.findIndex(x => x.id === idConta);
+        if(idx < 0) return;
+
+        const conta = pagar[idx];
+        const valorOriginal = Number(conta.valorOriginal ?? conta.valor ?? 0);
+
+        conta.status = "PAGO";
+        conta.valorPago = valorPago;
+        conta.dataPagamento = dataPagamento;
+        conta.bancoPagamento = banco;
+        conta.obsPagamento = obs || "";
+
+        pagar[idx] = conta;
+        savePagar(pagar);
+
+        const caixa = loadCaixa();
+        caixa.push({
+          id: uid(),
+          dataPagamento,
+          tipo: "SAIDA",
+          descricao: `Pagamento: ${conta.desc || ""} (${conta.forn || ""})`,
+          valorOriginal,
+          valorPago,
+          banco,
+          origem: "Baixa Conta a Pagar",
+          contaPagarId: conta.id
+        });
+        saveCaixa(caixa);
+
+        fecharModalBaixa();
+        renderPagar();
+        renderCaixa();
+        renderDashboard();
+      }
+
+      document.getElementById("btnConfirmarBaixa")?.addEventListener("click", confirmarBaixa);
+
+      function estornarBaixa(idConta){
+        const pagar = loadPagar();
+        const idx = pagar.findIndex(x => x.id === idConta);
+        if(idx < 0) return;
+        if(!confirm("Confirma estornar? (remove do Caixa e volta para ABERTO)")) return;
+
         pagar[idx].status = "ABERTO";
         pagar[idx].valorPago = null;
         pagar[idx].dataPagamento = null;
         pagar[idx].bancoPagamento = null;
         pagar[idx].obsPagamento = null;
         savePagar(pagar);
+
+        const caixa = loadCaixa().filter(x => x.contaPagarId !== idConta);
+        saveCaixa(caixa);
+
         renderPagar();
+        renderCaixa();
+        renderDashboard();
       }
-    }
 
-    saveCaixa(caixa.filter(x => x.id !== del));
-    renderCaixa();
-    renderDashboard();
-  });
+      document.querySelector("#tabelaPagar tbody")?.addEventListener("click", (e) => {
+        const del = e.target.getAttribute("data-del");
+        const baixar = e.target.getAttribute("data-baixar");
+        const estornar = e.target.getAttribute("data-estornar");
 
-  document.getElementById("btnSalvarConfig")?.addEventListener("click", () => {
-    const cfg = loadConfig();
-    cfg.saldoInicial = parseBRNumber(document.getElementById("cfgSaldoInicial").value);
-    saveConfig(cfg);
-    renderCaixa();
-    renderDashboard();
-    alert("Configuração salva!");
-  });
+        if(baixar) abrirModalBaixa(baixar);
+        if(estornar) estornarBaixa(estornar);
 
-  /* =========================================================
-     DASHBOARD
-     ========================================================= */
-  function renderDashboard(){
-    const produtos = loadProdutos();
-    const fornecedores = loadFornecedores();
-    const pagar = loadPagar();
-    const caixa = loadCaixa();
-
-    document.getElementById("dashProdutos").textContent = produtos.length;
-    document.getElementById("dashFornecedores").textContent = fornecedores.length;
-    document.getElementById("dashPagar").textContent = pagar.length;
-    document.getElementById("dashCaixa").textContent = caixa.length;
-
-    const aberto = pagar.filter(x => (x.status||"ABERTO") !== "PAGO").reduce((acc,x) => acc + Number(x.valorOriginal ?? x.valor ?? 0), 0);
-    const pago = pagar.filter(x => x.status === "PAGO").reduce((acc,x) => acc + Number(x.valorPago ?? 0), 0);
-
-    document.getElementById("dashPagarAberto").textContent = formatBRL(aberto);
-    document.getElementById("dashPagarPago").textContent = formatBRL(pago);
-    document.getElementById("dashSaldoCaixa").textContent = formatBRL(calcSaldoCaixa());
-  }
-
-  document.getElementById("btnResetarDados")?.addEventListener("click", () => {
-    if(!confirm("Zerar dados do sistema (localStorage)?")) return;
-    Object.values(K).forEach(key => LS.del(key));
-    loadConfigToUI();
-    renderDashboard();
-    renderFornecedores();
-    renderPrecosVenda();
-    renderProdutosTabela();
-    renderPagar();
-    renderReceber();
-    renderExtratoManual();
-    renderExtratoTabela([]);
-    renderCaixa();
-    alert("Dados apagados.");
-  });
-
-  /* =========================================================
-     XML NF-e ... (seu restante segue igual ao que você enviou)
-     ========================================================= */
-
-  function firstByTag(parent, tag){
-    if(!parent) return null;
-    return parent.getElementsByTagName(tag)[0] || (parent.getElementsByTagNameNS ? parent.getElementsByTagNameNS("*", tag)[0] : null) || null;
-  }
-  function allByTag(parent, tag){
-    if(!parent) return [];
-    const list = parent.getElementsByTagName(tag);
-    if(list && list.length) return Array.from(list);
-    const nsList = parent.getElementsByTagNameNS ? parent.getElementsByTagNameNS("*", tag) : null;
-    return (nsList && nsList.length) ? Array.from(nsList) : [];
-  }
-  function textByTag(parent, tag){
-    const el = firstByTag(parent, tag);
-    return el ? (el.textContent || "") : "";
-  }
-  function numByTag(parent, tag){
-    return parseBRNumber(textByTag(parent, tag));
-  }
-
-  function extrairPagamentoDaNfe(xmlDoc){
-    const dups = Array.from(xmlDoc.getElementsByTagName("dup") || []);
-    const parcelas = dups.map(d => ({
-      nDup: (d.getElementsByTagName("nDup")[0]?.textContent || "").trim(),
-      venc: (d.getElementsByTagName("dVenc")[0]?.textContent || "").trim(),
-      valor: parseBRNumber(d.getElementsByTagName("vDup")[0]?.textContent || 0)
-    })).filter(p => p.venc && p.valor);
-
-    if(parcelas.length) return { modo:"PARCELADO", parcelas };
-
-    const tPag = (xmlDoc.getElementsByTagName("tPag")[0]?.textContent || "").trim();
-    if(tPag === "15") return { modo:"PARCELADO", parcelas:[] };
-    if(["01","02","03","04","17","18","16"].includes(tPag)) return { modo:"AVISTA", tPag };
-
-    return { modo:"DESCONHECIDO" };
-  }
-
-  document.getElementById("inputXmlNfe")?.addEventListener("change", (evt) => {
-    const file = evt.target.files && evt.target.files[0];
-    if(!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const xmlText = e.target.result;
-      const parser = new DOMParser();
-      const xml = parser.parseFromString(xmlText, "text/xml");
-
-      const emit = firstByTag(xml, "emit");
-      const fornecedorNome = emit ? textByTag(emit, "xNome") : "";
-      const fornecedorCnpj = emit ? textByTag(emit, "CNPJ") : "";
-      const fornecedor = obterOuCriarFornecedor(fornecedorNome, fornecedorCnpj);
-
-      const ide = firstByTag(xml, "ide");
-      const dhEmi = ide ? (textByTag(ide, "dhEmi") || textByTag(ide, "dEmi")) : "";
-      const dataCompra = dhEmi ? String(dhEmi).substring(0,10) : "";
-
-      const dets = allByTag(xml, "det");
-      const produtos = loadProdutos();
-      const historico = loadHistorico();
-      const itensTela = [];
-
-      dets.forEach(det => {
-        const prod = firstByTag(det, "prod");
-        if(!prod) return;
-
-        const nome = textByTag(prod, "xProd");
-        const codigo = textByTag(prod, "cProd");
-        const ncm = textByTag(prod, "NCM");
-        const qtd = numByTag(prod, "qCom") || 0;
-        const vProd = numByTag(prod, "vProd");
-
-        const vIPI    = numByTag(det, "vIPI");
-        const vICMSST = numByTag(det, "vICMSST");
-        const vFrete  = numByTag(det, "vFrete");
-        const vOutro  = numByTag(det, "vOutro");
-
-        const custoTotal = (vProd||0) + (vIPI||0) + (vICMSST||0) + (vFrete||0) + (vOutro||0);
-        const custoUnit = qtd > 0 ? (custoTotal / qtd) : 0;
-
-        const chave = (codigo || (nome + "|" + ncm)).trim().toLowerCase();
-        let p = produtos.find(x => (x.chave || "").toLowerCase() === chave);
-        if(!p){
-          p = { id: uid(), chave };
-          produtos.push(p);
+        if(del){
+          const pagar = loadPagar().find(x => x.id === del);
+          const isPago = pagar && pagar.status === "PAGO";
+          if(isPago){
+            if(!confirm("Essa conta está PAGA. Excluir também removerá o lançamento do Caixa. Continuar?")) return;
+            saveCaixa(loadCaixa().filter(x => x.contaPagarId !== del));
+          }
+          savePagar(loadPagar().filter(x => x.id !== del));
+          renderPagar(); renderCaixa(); renderDashboard();
         }
-
-        p.codigo = codigo || p.codigo || "";
-        p.nome = nome || p.nome || "";
-        p.ncm = ncm || p.ncm || "";
-        p.quantidadeUltimaCompra = qtd;
-        p.custoUnitarioComImposto = custoUnit;
-        p.custoTotalComImposto = custoTotal;
-        p.fornecedorId = fornecedor.id;
-        p.fornecedorNome = fornecedor.nome;
-        p.dataUltimaCompra = dataCompra;
-
-        p.precoDeck_AnotaAi = custoUnit * 1.5;
-        p.precoIFood = custoUnit * 2.0;
-
-        historico.push({
-          id: uid(),
-          produtoId: p.id,
-          produtoNome: p.nome,
-          fornecedorId: fornecedor.id,
-          fornecedorNome: fornecedor.nome,
-          dataCompra: dataCompra,
-          custoUnitarioComImposto: custoUnit
-        });
-
-        itensTela.push({ nome: p.nome, qtd, custoUnit, custoTotal, fornecedor: fornecedor.nome, data: dataCompra });
       });
 
-      saveProdutos(produtos);
-      saveHistorico(historico);
+      /* ================= CONTAS A RECEBER ================= */
+      function loadReceber(){ return LS.get(K.receber, []); }
+      function saveReceber(lista){ LS.set(K.receber, lista); }
 
-      const vNF = parseBRNumber((xml.getElementsByTagName("vNF")[0]?.textContent || "").trim());
-      const valorTotalNota = vNF || itensTela.reduce((acc, it) => acc + (Number(it.custoTotal) || 0), 0);
+      function renderReceber(){
+        const q = (document.getElementById("fltReceberQ").value || "").trim().toLowerCase();
+        const ini = document.getElementById("fltReceberIni").value;
+        const fim = document.getElementById("fltReceberFim").value;
+        const st = document.getElementById("fltReceberStatus").value;
 
-      const infoPag = extrairPagamentoDaNfe(xml);
-      const contas = loadPagar();
-      const nfId = uid();
+        const tbody = document.querySelector("#tabelaReceber tbody");
+        if(!tbody) return;
+        tbody.innerHTML = "";
 
-      if(infoPag.modo === "PARCELADO"){
-        if(infoPag.parcelas.length){
-          infoPag.parcelas.forEach((p, i) => {
-            contas.push({
-              id: uid(),
-              desc: `NF-e (${nfId}) parcela ${p.nDup || (i+1)}`,
-              forn: fornecedor.nome,
-              venc: p.venc,
-              valorOriginal: p.valor,
-              status: "ABERTO",
-              origem: "NF-e",
-              nfId,
-              parcelaN: p.nDup || (i+1)
-            });
-          });
-        } else {
-          contas.push({
-            id: uid(),
-            desc: `NF-e (${nfId})`,
-            forn: fornecedor.nome,
-            venc: dataCompra || "",
-            valorOriginal: valorTotalNota,
-            status: "ABERTO",
-            origem: "NF-e",
-            nfId
-          });
-        }
+        const lista = loadReceber().filter(c => {
+          const matchQ = !q || (c.desc||"").toLowerCase().includes(q) || (c.cliente||"").toLowerCase().includes(q);
+          const matchD = inDateRange(c.venc||"", ini, fim);
+          const matchS = !st || (c.status === st);
+          return matchQ && matchD && matchS;
+        });
+
+        lista.forEach(c => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${c.desc||""}</td>
+            <td>${c.cliente||""}</td>
+            <td>${c.venc||""}</td>
+            <td class="right">${formatBRL(c.valor||0)}</td>
+            <td>${c.status||"ABERTO"}</td>
+            <td style="display:flex; gap:8px;">
+              ${c.status !== "RECEBIDO"
+                ? `<button type="button" data-receber="${c.id}">Receber</button>`
+                : `<button type="button" data-estornar="${c.id}" class="btn-secondary">Estornar</button>`}
+              <button type="button" data-del="${c.id}" class="btn-secondary">Excluir</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
       }
 
-      if(infoPag.modo === "AVISTA"){
-        const contaId = uid();
-        contas.push({
-          id: contaId,
-          desc: `NF-e (${nfId})`,
-          forn: fornecedor.nome,
-          venc: dataCompra || "",
-          valorOriginal: valorTotalNota,
-          status: "PAGO",
-          valorPago: valorTotalNota,
-          dataPagamento: dataCompra || new Date().toISOString().slice(0,10),
-          bancoPagamento: "Caixa/Imediato",
-          origem: "NF-e",
-          nfId
-        });
+      document.getElementById("btnFiltrarReceber")?.addEventListener("click", renderReceber);
+
+      document.getElementById("btnSalvarReceber")?.addEventListener("click", () => {
+        const desc = document.getElementById("crDesc").value.trim();
+        const cliente = document.getElementById("crCliente").value.trim();
+        const venc = document.getElementById("crVenc").value;
+        const valor = parseBRNumber(document.getElementById("crValor").value);
+        if(!desc || !venc || !valor){
+          alert("Preencha descrição, vencimento e valor.");
+          return;
+        }
+        const lista = loadReceber();
+        lista.push({ id: uid(), desc, cliente, venc, valor, status:"ABERTO" });
+        saveReceber(lista);
+        renderReceber();
+        document.getElementById("crDesc").value="";
+        document.getElementById("crCliente").value="";
+        document.getElementById("crVenc").value="";
+        document.getElementById("crValor").value="";
+      });
+
+      document.getElementById("btnLimparReceber")?.addEventListener("click", () => {
+        document.getElementById("crDesc").value="";
+        document.getElementById("crCliente").value="";
+        document.getElementById("crVenc").value="";
+        document.getElementById("crValor").value="";
+      });
+
+      function receberConta(id){
+        const lista = loadReceber();
+        const idx = lista.findIndex(x => x.id === id);
+        if(idx < 0) return;
+        lista[idx].status = "RECEBIDO";
+        saveReceber(lista);
 
         const caixa = loadCaixa();
         caixa.push({
           id: uid(),
-          dataPagamento: dataCompra || new Date().toISOString().slice(0,10),
-          tipo: "SAIDA",
-          descricao: `Pagamento à vista NF-e - ${fornecedor.nome}`,
-          valorOriginal: valorTotalNota,
-          valorPago: valorTotalNota,
-          banco: "Caixa/Imediato",
-          origem: "NF-e (à vista)",
-          contaPagarId: contaId
+          dataPagamento: new Date().toISOString().slice(0,10),
+          tipo: "ENTRADA",
+          descricao: `Recebimento: ${lista[idx].desc} (${lista[idx].cliente||""})`,
+          valorOriginal: lista[idx].valor,
+          valorPago: lista[idx].valor,
+          banco: "Recebido",
+          origem: "Contas a Receber",
+          contaReceberId: id
         });
         saveCaixa(caixa);
+
+        renderReceber(); renderCaixa(); renderDashboard();
       }
 
-      if(infoPag.modo === "DESCONHECIDO"){
-        contas.push({
-          id: uid(),
-          desc: `NF-e (${nfId})`,
-          forn: fornecedor.nome,
-          venc: dataCompra || "",
-          valorOriginal: valorTotalNota,
-          status: "ABERTO",
-          origem: "NF-e",
-          nfId
+      function estornarRecebimento(id){
+        const lista = loadReceber();
+        const idx = lista.findIndex(x => x.id === id);
+        if(idx < 0) return;
+        lista[idx].status = "ABERTO";
+        saveReceber(lista);
+
+        saveCaixa(loadCaixa().filter(x => x.contaReceberId !== id));
+        renderReceber(); renderCaixa(); renderDashboard();
+      }
+
+      document.querySelector("#tabelaReceber tbody")?.addEventListener("click", (e) => {
+        const del = e.target.getAttribute("data-del");
+        const rec = e.target.getAttribute("data-receber");
+        const est = e.target.getAttribute("data-estornar");
+        if(rec) receberConta(rec);
+        if(est) estornarRecebimento(est);
+        if(del){
+          saveCaixa(loadCaixa().filter(x => x.contaReceberId !== del));
+          saveReceber(loadReceber().filter(x => x.id !== del));
+          renderReceber(); renderCaixa(); renderDashboard();
+        }
+      });
+
+      /* ================= EXTRATO MANUAL ================= */
+      function loadExtratoManual(){ return LS.get(K.extratoManual, []); }
+      function saveExtratoManual(lista){ LS.set(K.extratoManual, lista); }
+
+      function renderExtratoManual(){
+        const q = (document.getElementById("fltExManQ").value || "").trim().toLowerCase();
+        const ini = document.getElementById("fltExManIni").value;
+        const fim = document.getElementById("fltExManFim").value;
+
+        const tbody = document.querySelector("#tabelaExtratoManual tbody");
+        if(!tbody) return;
+        tbody.innerHTML = "";
+
+        const lista = loadExtratoManual().filter(ex => {
+          const matchQ = !q || (ex.nome||"").toLowerCase().includes(q) || (ex.banco||"").toLowerCase().includes(q) || (ex.conta||"").toLowerCase().includes(q);
+          const matchD = inDateRange(ex.periodo||"", ini, fim);
+          return matchQ && matchD;
+        });
+
+        lista.forEach(ex => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${ex.nome||""}</td>
+            <td>${ex.banco||""}</td>
+            <td>${ex.conta||""}</td>
+            <td>${ex.periodo||""}</td>
+            <td class="right">${formatBRL(ex.saldoIni||0)}</td>
+            <td class="right">${formatBRL(ex.saldoFim||0)}</td>
+            <td><button type="button" data-del="${ex.id}" class="btn-secondary">Excluir</button></td>
+          `;
+          tbody.appendChild(tr);
         });
       }
 
-      savePagar(contas);
+      document.getElementById("btnFiltrarExMan")?.addEventListener("click", renderExtratoManual);
 
-      renderItensNfeTabela(itensTela);
-      renderProdutosTabela();
-      renderPrecosVenda();
-      renderFornecedores();
-      renderPagar();
-      renderCaixa();
+      document.getElementById("btnSalvarExtratoManual")?.addEventListener("click", () => {
+        const lista = loadExtratoManual();
+        lista.push({
+          id: uid(),
+          nome: document.getElementById("exNome").value.trim(),
+          banco: document.getElementById("exBanco").value.trim(),
+          conta: document.getElementById("exConta").value.trim(),
+          periodo: document.getElementById("exPeriodo").value,
+          saldoIni: parseBRNumber(document.getElementById("exSaldoIni").value),
+          saldoFim: parseBRNumber(document.getElementById("exSaldoFim").value)
+        });
+        saveExtratoManual(lista);
+        renderExtratoManual();
+        limparExtratoManual();
+      });
+
+      function limparExtratoManual(){
+        document.getElementById("exNome").value="";
+        document.getElementById("exBanco").value="";
+        document.getElementById("exConta").value="";
+        document.getElementById("exPeriodo").value="";
+        document.getElementById("exSaldoIni").value="";
+        document.getElementById("exSaldoFim").value="";
+      }
+
+      document.getElementById("btnLimparExtratoManual")?.addEventListener("click", limparExtratoManual);
+
+      document.querySelector("#tabelaExtratoManual tbody")?.addEventListener("click", (e) => {
+        const del = e.target.getAttribute("data-del");
+        if(!del) return;
+        saveExtratoManual(loadExtratoManual().filter(x => x.id !== del));
+        renderExtratoManual();
+      });
+
+      /* ================= EXTRATO XLSX (SheetJS) ================= */
+      function loadExtrato(){ return LS.get(K.extrato, []); }
+      function saveExtrato(lista){ LS.set(K.extrato, lista); }
+
+      function applyExtratoFilters(lista){
+        const q = (document.getElementById("fltXlsxQ").value || "").trim().toLowerCase();
+        const ini = document.getElementById("filtroExtratoIni").value;
+        const fim = document.getElementById("filtroExtratoFim").value;
+        const tipo = document.getElementById("filtroExtratoTipo").value;
+
+        return (lista||[]).filter(l => {
+          const matchQ = !q || (l.descricao||"").toLowerCase().includes(q) || (l.historico||"").toLowerCase().includes(q);
+          const matchD = inDateRange(l.data||"", ini, fim);
+          const matchT = !tipo || l.tipo === tipo;
+          return matchQ && matchD && matchT;
+        });
+      }
+
+      function renderExtratoTabela(lista){
+        const tbody = document.querySelector("#tabelaExtrato tbody");
+        if(!tbody) return;
+        tbody.innerHTML = "";
+
+        (lista||[]).forEach(l => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${l.data||""}</td>
+            <td>${l.descricao||""}</td>
+            <td>${l.historico||""}</td>
+            <td>${l.tipo||""}</td>
+            <td class="right">${formatBRL(l.valor||0)}</td>
+            <td class="right">${l.saldo == null ? "" : formatBRL(l.saldo)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById("btnFiltrarExtrato")?.addEventListener("click", () => {
+        renderExtratoTabela(applyExtratoFilters(loadExtrato()));
+      });
+
+      document.getElementById("btnLimparExtrato")?.addEventListener("click", () => {
+        document.getElementById("fltXlsxQ").value = "";
+        document.getElementById("filtroExtratoIni").value = "";
+        document.getElementById("filtroExtratoFim").value = "";
+        document.getElementById("filtroExtratoTipo").value = "";
+        renderExtratoTabela(loadExtrato());
+      });
+
+      document.getElementById("btnLimparLancamentos")?.addEventListener("click", () => {
+        if(!confirm("Remover todos os lançamentos importados do XLSX?")) return;
+        saveExtrato([]);
+        renderExtratoTabela([]);
+        renderDashboard();
+      });
+
+      document.getElementById("inputExtrato")?.addEventListener("change", (evt) => {
+        const file = evt.target.files && evt.target.files[0];
+        if(!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type:"array" });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { header:1, raw:false });
+
+          const atual = loadExtrato();
+
+          for(let i=1; i<rows.length; i++){
+            const row = rows[i];
+            if(!row || !row.length) continue;
+
+            const dataMov   = row[0];
+            const descricao = row[1] ?? "";
+            const historico = row[2] ?? "";
+            const tipoRaw   = String(row[3] ?? "").toUpperCase();
+            const valorRaw  = row[4];
+            const saldoRaw  = row[5];
+
+            let tipo = tipoRaw.includes("ENTR") ? "ENTRADA" : (tipoRaw.includes("SAI") ? "SAIDA" : "");
+            const valor = parseBRNumber(valorRaw);
+            const saldo = (saldoRaw === "" || saldoRaw == null) ? null : parseBRNumber(saldoRaw);
+            if(!tipo) tipo = (valor >= 0) ? "ENTRADA" : "SAIDA";
+
+            atual.push({
+              id: uid(),
+              data: formatDateBR(dataMov),
+              descricao,
+              historico,
+              tipo,
+              valor,
+              saldo
+            });
+          }
+
+          saveExtrato(atual);
+          renderExtratoTabela(applyExtratoFilters(atual));
+          renderDashboard();
+        };
+
+        reader.readAsArrayBuffer(file);
+      });
+
+      /* ================= CAIXA + CONFIG ================= */
+      function loadConfig(){ return LS.get(K.config, { saldoInicial: 0 }); }
+      function saveConfig(cfg){ LS.set(K.config, cfg); }
+
+      function loadConfigToUI(){
+        const cfg = loadConfig();
+        document.getElementById("cfgSaldoInicial").value = cfg.saldoInicial || 0;
+      }
+
+      function calcSaldoCaixa(){
+        const cfg = loadConfig();
+        let saldo = Number(cfg.saldoInicial || 0);
+        const lista = loadCaixa();
+
+        lista.forEach(l => {
+          const v = Number(l.valorPago ?? l.valor ?? 0);
+          saldo += (l.tipo === "ENTRADA") ? v : -v;
+        });
+        return saldo;
+      }
+
+      function renderCaixa(){
+        const q = (document.getElementById("fltCxQ").value || "").trim().toLowerCase();
+        const ini = document.getElementById("fltCxIni").value;
+        const fim = document.getElementById("fltCxFim").value;
+        const tipo = document.getElementById("fltCxTipo").value;
+
+        const tbody = document.querySelector("#tabelaCaixa tbody");
+        if(!tbody) return;
+        tbody.innerHTML = "";
+
+        const lista = loadCaixa().filter(l => {
+          const matchQ = !q || (l.descricao||"").toLowerCase().includes(q);
+          const matchD = inDateRange(l.dataPagamento || l.data || "", ini, fim);
+          const matchT = !tipo || l.tipo === tipo;
+          return matchQ && matchD && matchT;
+        });
+
+        lista.forEach(l => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${formatDateBR(l.dataPagamento || l.data || "")}</td>
+            <td>${l.tipo || ""}</td>
+            <td>${l.descricao || ""}</td>
+            <td class="right">${formatBRL(l.valorOriginal || 0)}</td>
+            <td class="right">${formatBRL(l.valorPago ?? l.valor ?? 0)}</td>
+            <td>${l.banco || ""}</td>
+            <td>${l.origem || ""}</td>
+            <td>
+              <button type="button" class="btn-secondary" data-del="${l.id}">Excluir</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById("cxSaldo").textContent = formatBRL(calcSaldoCaixa());
+      }
+
+      document.getElementById("btnFiltrarCaixa")?.addEventListener("click", renderCaixa);
+
+      document.getElementById("btnLancamentoCaixa")?.addEventListener("click", () => {
+        const dataPagamento = document.getElementById("cxData").value;
+        const tipo = document.getElementById("cxTipo").value;
+        const desc = document.getElementById("cxDesc").value.trim();
+        const valor = parseBRNumber(document.getElementById("cxValor").value);
+        if(!dataPagamento || !desc || !valor){
+          alert("Preencha data, descrição e valor.");
+          return;
+        }
+        const lista = loadCaixa();
+        lista.push({
+          id: uid(),
+          dataPagamento,
+          tipo,
+          descricao: desc,
+          valorOriginal: valor,
+          valorPago: valor,
+          banco: "Manual",
+          origem: "Lançamento manual"
+        });
+        saveCaixa(lista);
+        renderCaixa();
+        renderDashboard();
+        document.getElementById("cxData").value="";
+        document.getElementById("cxDesc").value="";
+        document.getElementById("cxValor").value="";
+        document.getElementById("cxTipo").value="ENTRADA";
+      });
+
+      document.getElementById("btnLimparCaixa")?.addEventListener("click", () => {
+        document.getElementById("cxData").value="";
+        document.getElementById("cxDesc").value="";
+        document.getElementById("cxValor").value="";
+        document.getElementById("cxTipo").value="ENTRADA";
+      });
+
+      document.getElementById("btnLimparMovCaixa")?.addEventListener("click", () => {
+        if(!confirm("Remover todas as movimentações do Caixa?")) return;
+        saveCaixa([]);
+        renderCaixa();
+        renderDashboard();
+      });
+
+      document.querySelector("#tabelaCaixa tbody")?.addEventListener("click", (e) => {
+        const del = e.target.getAttribute("data-del");
+        if(!del) return;
+
+        const caixa = loadCaixa();
+        const mov = caixa.find(x => x.id === del);
+        if(mov && mov.contaPagarId){
+          if(!confirm("Este lançamento veio de uma BAIXA. Excluir irá reabrir a conta a pagar. Continuar?")) return;
+          const pagar = loadPagar();
+          const idx = pagar.findIndex(x => x.id === mov.contaPagarId);
+          if(idx >= 0){
+            pagar[idx].status = "ABERTO";
+            pagar[idx].valorPago = null;
+            pagar[idx].dataPagamento = null;
+            pagar[idx].bancoPagamento = null;
+            pagar[idx].obsPagamento = null;
+            savePagar(pagar);
+            renderPagar();
+          }
+        }
+
+        saveCaixa(caixa.filter(x => x.id !== del));
+        renderCaixa();
+        renderDashboard();
+      });
+
+      document.getElementById("btnSalvarConfig")?.addEventListener("click", () => {
+        const cfg = loadConfig();
+        cfg.saldoInicial = parseBRNumber(document.getElementById("cfgSaldoInicial").value);
+        saveConfig(cfg);
+        renderCaixa();
+        renderDashboard();
+        alert("Configuração salva!");
+      });
+
+      /* ================= DASHBOARD ================= */
+      function renderDashboard(){
+        const produtos = loadProdutos();
+        const fornecedores = loadFornecedores();
+        const pagar = loadPagar();
+        const caixa = loadCaixa();
+
+        document.getElementById("dashProdutos").textContent = produtos.length;
+        document.getElementById("dashFornecedores").textContent = fornecedores.length;
+        document.getElementById("dashPagar").textContent = pagar.length;
+        document.getElementById("dashCaixa").textContent = caixa.length;
+
+        const aberto = pagar.filter(x => (x.status||"ABERTO") !== "PAGO").reduce((acc,x) => acc + Number(x.valorOriginal ?? x.valor ?? 0), 0);
+        const pago = pagar.filter(x => x.status === "PAGO").reduce((acc,x) => acc + Number(x.valorPago ?? 0), 0);
+
+        document.getElementById("dashPagarAberto").textContent = formatBRL(aberto);
+        document.getElementById("dashPagarPago").textContent = formatBRL(pago);
+        document.getElementById("dashSaldoCaixa").textContent = formatBRL(calcSaldoCaixa());
+      }
+
+      document.getElementById("btnResetarDados")?.addEventListener("click", () => {
+        if(!confirm("Zerar dados do sistema (localStorage)?")) return;
+        Object.values(K).forEach(key => LS.del(key));
+        loadConfigToUI();
+        renderDashboard();
+        renderFornecedores();
+        renderPrecosVenda();
+        renderProdutosTabela();
+        renderPagar();
+        renderReceber();
+        renderExtratoManual();
+        renderExtratoTabela([]);
+        renderCaixa();
+        alert("Dados apagados.");
+      });
+
+      /* ================= XML NF-e ================= */
+      function firstByTag(parent, tag){
+        if(!parent) return null;
+        return parent.getElementsByTagName(tag)[0] || (parent.getElementsByTagNameNS ? parent.getElementsByTagNameNS("*", tag)[0] : null) || null;
+      }
+      function allByTag(parent, tag){
+        if(!parent) return [];
+        const list = parent.getElementsByTagName(tag);
+        if(list && list.length) return Array.from(list);
+        const nsList = parent.getElementsByTagNameNS ? parent.getElementsByTagNameNS("*", tag) : null;
+        return (nsList && nsList.length) ? Array.from(nsList) : [];
+      }
+      function textByTag(parent, tag){
+        const el = firstByTag(parent, tag);
+        return el ? (el.textContent || "") : "";
+      }
+      function numByTag(parent, tag){
+        return parseBRNumber(textByTag(parent, tag));
+      }
+
+      function extrairPagamentoDaNfe(xmlDoc){
+        const dups = Array.from(xmlDoc.getElementsByTagName("dup") || []);
+        const parcelas = dups.map(d => ({
+          nDup: (d.getElementsByTagName("nDup")[0]?.textContent || "").trim(),
+          venc: (d.getElementsByTagName("dVenc")[0]?.textContent || "").trim(),
+          valor: parseBRNumber(d.getElementsByTagName("vDup")[0]?.textContent || 0)
+        })).filter(p => p.venc && p.valor);
+
+        if(parcelas.length) return { modo:"PARCELADO", parcelas };
+
+        const tPag = (xmlDoc.getElementsByTagName("tPag")[0]?.textContent || "").trim();
+        if(tPag === "15") return { modo:"PARCELADO", parcelas:[] };
+        if(["01","02","03","04","17","18","16"].includes(tPag)) return { modo:"AVISTA", tPag };
+
+        return { modo:"DESCONHECIDO" };
+      }
+
+      document.getElementById("inputXmlNfe")?.addEventListener("change", (evt) => {
+        const file = evt.target.files && evt.target.files[0];
+        if(!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          const xmlText = e.target.result;
+          const parser = new DOMParser();
+          const xml = parser.parseFromString(xmlText, "text/xml");
+
+          const emit = firstByTag(xml, "emit");
+          const fornecedorNome = emit ? textByTag(emit, "xNome") : "";
+         orCnpj = emit ? textByTag(emit, "CNPJ") : "";
+          const fornecedor = obterOuCriarFornecedor(fornecedorNome, fornecedorCnpj);
+
+          const ide = firstByTag(xml, "ide");
+          const dhEmi = ide ? (textByTag(ide, "dhEmi") || textByTag(ide, "dEmi")) : "";
+          const dataCompra = dhEmi ? String(dhEmi).substring(0,10) : "";
+
+          const dets = allByTag(xml, "det");
+          const produtos = loadProdutos();
+          const historico = loadHistorico();
+          const itensTela = [];
+
+          dets.forEach(det => {
+            const prod = firstByTag(det, "prod");
+            if(!prod) return;
+
+            const nome = textByTag(prod, "xProd");
+            const codigo = textByTag(prod, "cProd");
+            const ncm = textByTag(prod, "NCM");
+            const qtd = numByTag(prod, "qCom") || 0;
+            const vProd = numByTag(prod, "vProd");
+
+            const vIPI    = numByTag(det, "vIPI");
+            const vICMSST = numByTag(det, "vICMSST");
+            const vFrete  = numByTag(det, "vFrete");
+            const vOutro  = numByTag(det, "vOutro");
+
+            const custoTotal = (vProd||0) + (vIPI||0) + (vICMSST||0) + (vFrete||0) + (vOutro||0);
+            const custoUnit = qtd > 0 ? (custoTotal / qtd) : 0;
+
+            const chave = (codigo || (nome + "|" + ncm)).trim().toLowerCase();
+            let p = produtos.find(x => (x.chave || "").toLowerCase() === chave);
+            if(!p){
+              p = { id: uid(), chave };
+              produtos.push(p);
+            }
+
+            p.codigo = codigo || p.codigo || "";
+            p.nome = nome || p.nome || "";
+            p.ncm = ncm || p.ncm || "";
+            p.quantidadeUltimaCompra = qtd;
+            p.custoUnitarioComImposto = custoUnit;
+            p.custoTotalComImposto = custoTotal;
+            p.fornecedorId = fornecedor.id;
+            p.fornecedorNome = fornecedor.nome;
+            p.dataUltimaCompra = dataCompra;
+
+            p.precoDeck_AnotaAi = custoUnit * 1.5;
+            p.precoIFood = custoUnit * 2.0;
+
+            historico.push({
+              id: uid(),
+              produtoId: p.id,
+              produtoNome: p.nome,
+              fornecedorId: fornecedor.id,
+              fornecedorNome: fornecedor.nome,
+              dataCompra: dataCompra,
+              custoUnitarioComImposto: custoUnit
+            });
+
+            itensTela.push({ nome: p.nome, qtd, custoUnit, custoTotal, fornecedor: fornecedor.nome, data: dataCompra });
+          });
+
+          saveProdutos(produtos);
+          saveHistorico(historico);
+
+          const vNF = parseBRNumber((xml.getElementsByTagName("vNF")[0]?.textContent || "").trim());
+          const valorTotalNota = vNF || itensTela.reduce((acc, it) => acc + (Number(it.custoTotal) || 0), 0);
+
+          const infoPag = extrairPagamentoDaNfe(xml);
+          const contas = loadPagar();
+          const nfId = uid();
+
+          if(infoPag.modo === "PARCELADO"){
+            if(infoPag.parcelas.length){
+              infoPag.parcelas.forEach((p, i) => {
+                contas.push({
+                  id: uid(),
+                  desc: `NF-e (${nfId}) parcela ${p.nDup || (i+1)}`,
+                  forn: fornecedor.nome,
+                  venc: p.venc,
+                  valorOriginal: p.valor,
+                  status: "ABERTO",
+                  origem: "NF-e",
+                  nfId,
+                  parcelaN: p.nDup || (i+1)
+                });
+              });
+            } else {
+              contas.push({
+                id: uid(),
+                desc: `NF-e (${nfId})`,
+                forn: fornecedor.nome,
+                venc: dataCompra || "",
+                valorOriginal: valorTotalNota,
+                status: "ABERTO",
+                origem: "NF-e",
+                nfId
+              });
+            }
+          }
+
+          if(infoPag.modo === "AVISTA"){
+            const contaId = uid();
+            contas.push({
+              id: contaId,
+              desc: `NF-e (${nfId})`,
+              forn: fornecedor.nome,
+              venc: dataCompra || "",
+              valorOriginal: valorTotalNota,
+              status: "PAGO",
+              valorPago: valorTotalNota,
+              dataPagamento: dataCompra || new Date().toISOString().slice(0,10),
+              bancoPagamento: "Caixa/Imediato",
+              origem: "NF-e",
+              nfId
+            });
+
+            const caixa = loadCaixa();
+            caixa.push({
+              id: uid(),
+              dataPagamento: dataCompra || new Date().toISOString().slice(0,10),
+              tipo: "SAIDA",
+              descricao: `Pagamento à vista NF-e - ${fornecedor.nome}`,
+              valorOriginal: valorTotalNota,
+              valorPago: valorTotalNota,
+              banco: "Caixa/Imediato",
+              origem: "NF-e (à vista)",
+              contaPagarId: contaId
+            });
+            saveCaixa(caixa);
+          }
+
+          if(infoPag.modo === "DESCONHECIDO"){
+            contas.push({
+              id: uid(),
+              desc: `NF-e (${nfId})`,
+              forn: fornecedor.nome,
+              venc: dataCompra || "",
+              valorOriginal: valorTotalNota,
+              status: "ABERTO",
+              origem: "NF-e",
+              nfId
+            });
+          }
+
+          savePagar(contas);
+
+          // ====== ENVIO AUTOMÁTICO PARA SUPABASE (TABELA "notas") ======
+          if(currentUser){
+            try{
+              const { data: insertData, error: insertError } = await supabase
+                .from('notas')   // TODO: nome da tabela no Supabase
+                .insert({
+                  user_id: currentUser.id,           // coluna user_id (uuid)
+                  nf_id: nfId,                       // opcional: id interno da nota
+                  fornecedor_nome: fornecedor.nome,  // ajuste o nome da coluna
+                  data_compra: dataCompra || null,   // timestamp/date
+                  valor_total: valorTotalNota,       // numeric
+                  modo_pagamento: infoPag.modo,      // texto (AVISTA / PARCELADO / DESCONHECIDO)
+                  criado_em: new Date().toISOString()
+                })
+                .select();
+
+              if(insertError){
+                console.error("Erro ao inserir nota no Supabase:", insertError.message);
+              } else {
+                console.log("Nota inserida no Supabase:", insertData);
+              }
+            }catch(err){
+              console.error("Erro inesperado ao inserir nota no Supabase:", err);
+            }
+          }else{
+            console.warn("Usuário não logado: nota não enviada ao Supabase.");
+          }
+          // ==========================================================
+
+          renderItensNfeTabela(itensTela);
+          renderProdutosTabela();
+          renderPrecosVenda();
+          renderFornecedores();
+          renderPagar();
+          renderCaixa();
+          renderDashboard();
+        };
+
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btnFiltrarNotas")?.addEventListener("click", () => {
+        renderProdutosTabela();
+      });
+
+      // Inicializa telas
+      loadConfigToUI();
       renderDashboard();
-    };
+      renderFornecedores();
+      renderPrecosVenda();
+      renderProdutosTabela();
+      renderPagar();
+      renderReceber();
+      renderExtratoManual();
+      renderExtratoTabela(loadExtrato());
+      renderCaixa();
+    }
 
-    reader.readAsText(file);
-  });
-
-  document.getElementById("btnFiltrarNotas")?.addEventListener("click", () => {
-    renderProdutosTabela();
-  });
-
-  loadConfigToUI();
-  renderDashboard();
-  renderFornecedores();
-  renderPrecosVenda();
-  renderProdutosTabela();
-  renderPagar();
-  renderReceber();
-  renderExtratoManual();
-  renderExtratoTabela(loadExtrato());
-  renderCaixa();
-
-});
-</script>
+    // Chama a inicialização do app (independe do login, UI é que esconde/mostra)
+    initApp();
+  </script>
 </body>
 </html>
